@@ -11,7 +11,7 @@ import { useSpace } from './useSpace';
  */
 export function useSupabaseTable(table, { orderBy = 'created_at', ascending = false } = {}) {
   const { user } = useAuth();
-  const { spaceId } = useSpace();
+  const { spaceId, ownerId } = useSpace();
   const userId = user?.id;
   const [rows, setRows] = useState([]);
   const [fetching, setFetching] = useState(true);
@@ -52,7 +52,7 @@ export function useSupabaseTable(table, { orderBy = 'created_at', ascending = fa
   const add = async (row) => {
     const { data, error: err } = await supabase
       .from(table)
-      .insert([{ ...row, user_id: userId, space_id: spaceId }])
+      .insert([{ ...row, user_id: ownerId, space_id: spaceId }])
       .select()
       .single();
     if (err) {

@@ -150,7 +150,7 @@ function Shell({
   const current = getMenuItem(activeTab);
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
-  const { spaces, currentSpace } = useSpace();
+  const { spaces, currentSpace, canWrite } = useSpace();
   const totals = useViewTotals();
   useLanguage();
 
@@ -229,7 +229,9 @@ function Shell({
 
       {VIEW_TABS.includes(activeTab) && <ViewBar />}
 
-      <main className="app-main">
+      {!canWrite && <p className="readonly-note" role="status">👁 {t('Accès en lecture seule : vous pouvez tout consulter, mais pas modifier.')}</p>}
+
+      <main className={`app-main${canWrite ? '' : ' is-readonly'}`}>
         {activeTab === 'dashboard' && <Dashboard onSeeBudgets={() => setActiveTab('budgets')} onSeePlanned={() => setActiveTab('expenses')} onSeeCash={() => setActiveTab('accounts')} />}
 
         {activeTab === 'incomes' && (

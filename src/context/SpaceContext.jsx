@@ -39,10 +39,13 @@ export function SpaceProvider({ children }) {
     if (!userId) return;
     setError(null);
 
-    const { data, error: err } = await supabase
-      .from('spaces')
-      .select('*')
-      .order('created_at', { ascending: true });
+    // Active les invitations reçues par email (sans effet s'il n'y en a pas).
+    await supabase.rpc('accept_my_invites');
+
+    const [{ data, error: err }, { data: memberships }] = await Promise.all([
+      supabase.from('spaces').select('*').order('created_at', { ascending: true }),
+      supabase.from('space_members').select('space_id, role').eq('user_id', userId),
+    ]);
 
     if (err) {
       console.error('Erreur de chargement des espaces :', err);
@@ -66,7 +69,9 @@ export function SpaceProvider({ children }) {
       rows = [created, ...rows];
     }
 
-    setSpaces(rows);
+    const roles = new Map((memberships || []).map((m) => [m.space_id, m.role]));
+    // role : 'owner' (créateur), 'editor' (saisie) ou 'viewer' (lecture seule)
+    setSpaces(rows.map((s) => ({ ...s, role: s.user_id === userId ? 'owner' : roles.get(s.id) || 'viewer' })));
     setChosenId(loadChosen(userId));
     setLoadedFor(userId);
   }, [userId]);
@@ -113,7 +118,7 @@ export function SpaceProvider({ children }) {
         console.error("Erreur de création de l'espace :", err);
         return { error: err };
       }
-      setSpaces((prev) => [...prev, data]);
+      setSpaces((prev) => [...prev, { ...data, role: 'owner' }]);
       saveChosen(userId, data.id);
       setChosenId(data.id);
       return { data };
@@ -134,7 +139,7 @@ export function SpaceProvider({ children }) {
       console.error("Erreur de renommage de l'espace :", err);
       return { error: err };
     }
-    setSpaces((prev) => prev.map((s) => (s.id === id ? data : s)));
+    setSpaces((prev) => prev.map((s) => (s.id === id ? { ...s, ...data } : s)));
     return { data };
   }, []);
 
@@ -161,11 +166,36 @@ export function SpaceProvider({ children }) {
     [spaces, userId]
   );
 
+  // Quitter un espace partagé (le propriétaire, lui, supprime l'espace).
+  const leaveSpace = useCallback(
+    async (id) => {
+      const { error: err } = await supabase.from('space_members').delete().eq('space_id', id).eq('user_id', userId);
+      if (err) {
+        console.error("Erreur en quittant l'espace :", err);
+        return { error: err };
+      }
+      const perso = spaces.find((s) => s.kind === 'perso');
+      setSpaces((prev) => prev.filter((s) => s.id !== id));
+      if (perso) {
+        saveChosen(userId, perso.id);
+        setChosenId(perso.id);
+      }
+      return {};
+    },
+    [spaces, userId]
+  );
+
+  const role = currentSpace?.role ?? 'owner';
+
   const value = useMemo(
     () => ({
       spaces: visibleSpaces,
       currentSpace,
       spaceId,
+      role,
+      isOwner: role === 'owner',
+      canWrite: role !== 'viewer',
+      ownerId: currentSpace?.user_id ?? userId,
       loading: Boolean(userId) && !ready && !error,
       error,
       reload: fetchSpaces,
@@ -173,10 +203,11 @@ export function SpaceProvider({ children }) {
       createSpace,
       renameSpace,
       deleteSpace,
+      leaveSpace,
     }),
     [
-      visibleSpaces, currentSpace, spaceId, userId, ready, error,
-      fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace,
+      visibleSpaces, currentSpace, spaceId, role, userId, ready, error,
+      fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace,
     ]
   );
 

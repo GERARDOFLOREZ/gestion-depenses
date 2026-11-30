@@ -14,7 +14,7 @@ export const ExpenseContext = createContext(null);
 
 export function ExpenseProvider({ children }) {
   const { user } = useAuth();
-  const { spaceId } = useSpace();
+  const { spaceId, ownerId } = useSpace();
   const [rows, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(defaultExpenseFilters);
@@ -52,7 +52,7 @@ export function ExpenseProvider({ children }) {
   const addExpense = async (expense) => {
     const { data, error } = await supabase
       .from('expenses')
-      .insert([{ ...expense, user_id: user.id, space_id: spaceId }])
+      .insert([{ ...expense, user_id: ownerId, space_id: spaceId }])
       .select();
 
     if (error) {

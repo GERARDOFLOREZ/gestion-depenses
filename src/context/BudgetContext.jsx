@@ -7,7 +7,7 @@ export const BudgetContext = createContext(null);
 
 export function BudgetProvider({ children }) {
   const { user } = useAuth();
-  const { spaceId } = useSpace();
+  const { spaceId, ownerId } = useSpace();
   const [budgets, setBudgets] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -41,7 +41,7 @@ export function BudgetProvider({ children }) {
     const { error } = await supabase
       .from('budgets')
       .upsert(
-        { user_id: user.id, space_id: spaceId, category: categoryId, amount },
+        { user_id: ownerId, space_id: spaceId, category: categoryId, amount },
         { onConflict: 'space_id,category' }
       );
 

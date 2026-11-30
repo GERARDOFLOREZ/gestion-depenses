@@ -1623,3 +1623,14 @@ body { color: var(--text); }
 .legal-link { border: none; background: transparent; color: var(--green-700); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; }
 .legal-done { border: none; cursor: pointer; font: inherit; font-weight: 700; padding: 0.6rem 1.2rem; border-radius: 10px; color: #fff; background: var(--green-700); }
 @media (prefers-reduced-motion: reduce) { .legal-backdrop { animation: none; } }
+
+/* ---------- Espaces partagés ---------- */
+.readonly-note { margin: 0 0 0.75rem; padding: 0.6rem 0.85rem; border-radius: 10px; background: var(--card); border: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); }
+.is-readonly form, .is-readonly .inline-add, .is-readonly .expense-edit-btn, .is-readonly .expense-delete-btn, .is-readonly .budget-remove-btn, .is-readonly .cat-chip button, .is-readonly .cash-link, .is-readonly .pay-confirm { display: none; }
+.members-body h3 { margin: 1.1rem 0 0.35rem; font-size: 0.98rem; color: var(--green-900); }
+.members-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.members-item { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.members-item { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; }
+.members-email { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.members-item select { flex: 1; min-width: 0; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.88rem; background: var(--bg); color: var(--text); }
+.members-pending { color: var(--muted); font-style: normal; font-size: 0.8rem; }

@@ -14,7 +14,7 @@ export const IncomeContext = createContext(null);
 
 export function IncomeProvider({ children }) {
   const { user } = useAuth();
-  const { spaceId } = useSpace();
+  const { spaceId, ownerId } = useSpace();
   const [incomes, setIncomes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(defaultIncomeFilters);
@@ -48,7 +48,7 @@ export function IncomeProvider({ children }) {
   const addIncome = async (income) => {
     const { data, error } = await supabase
       .from('incomes')
-      .insert([{ ...income, user_id: user.id, space_id: spaceId }])
+      .insert([{ ...income, user_id: ownerId, space_id: spaceId }])
       .select();
 
     if (error) {

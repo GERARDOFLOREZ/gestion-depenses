@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import MembersPanel from './MembersPanel';
 import { useSpace } from '../hooks/useSpace';
 import { spaceLabel } from '../utils/spaces';
 import { t } from '../i18n';
@@ -5,12 +7,16 @@ import { t } from '../i18n';
 const NEW_SPACE = '__new__';
 const RENAME_SPACE = '__rename__';
 const DELETE_SPACE = '__delete__';
+const SHARE_SPACE = '__share__';
+const LEAVE_SPACE = '__leave__';
 
 // Petit menu dans l'en-tête : choisir son espace, en créer, renommer ou supprimer un espace.
 function SpaceSwitcher({ className = '' }) {
-  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace } = useSpace();
-  // L'espace perso ne peut être ni renommé ni supprimé.
-  const isCustom = currentSpace?.kind === 'custom';
+  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace } = useSpace();
+  const [sharing, setSharing] = useState(false);
+  // L'espace perso ne peut être ni renommé, ni supprimé, ni partagé ; un espace partagé avec moi, je peux le quitter.
+  const isCustom = currentSpace?.kind === 'custom' && currentSpace?.role === 'owner';
+  const isShared = currentSpace?.role && currentSpace.role !== 'owner';
 
   const handleChange = async (e) => {
     const value = e.target.value;
@@ -31,6 +37,18 @@ function SpaceSwitcher({ className = '' }) {
       return;
     }
 
+    if (value === SHARE_SPACE) {
+      setSharing(true);
+      return;
+    }
+
+    if (value === LEAVE_SPACE) {
+      if (!window.confirm(t('Quitter l\'espace "{name}" ?', { name: currentSpace.name }))) return;
+      const { error } = await leaveSpace(currentSpace.id);
+      if (error) window.alert(t("Impossible de quitter l'espace."));
+      return;
+    }
+
     if (value === DELETE_SPACE) {
       const ok = window.confirm(
         t('Supprimer l\'espace "{name}" ?\nTOUTES ses données (comptes, dépenses, revenus, budgets...) seront définitivement supprimées.', {
@@ -47,6 +65,7 @@ function SpaceSwitcher({ className = '' }) {
   };
 
   return (
+    <>
     <label className={`lang-select space-select ${className}`}>
       <span aria-hidden="true">🗂️</span>
       <select value={spaceId} onChange={handleChange} aria-label={t('Espace')}>
@@ -54,10 +73,14 @@ function SpaceSwitcher({ className = '' }) {
           <option key={s.id} value={s.id}>{spaceLabel(s)}</option>
         ))}
         <option value={NEW_SPACE}>＋ {t('Créer un espace')}</option>
+        {isCustom && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
+        {isShared && <option value={LEAVE_SPACE}>↩ {t('Quitter cet espace')}</option>}
         {isCustom && <option value={RENAME_SPACE}>✎ {t('Renommer cet espace')}</option>}
         {isCustom && <option value={DELETE_SPACE}>🗑 {t('Supprimer cet espace')}</option>}
       </select>
     </label>
+    {sharing && isCustom && <MembersPanel space={currentSpace} onClose={() => setSharing(false)} />}
+    </>
   );
 }
 
