@@ -14,7 +14,7 @@ export const IncomeContext = createContext(null);
 
 export function IncomeProvider({ children }) {
   const { user } = useAuth();
-  const { spaceId, ownerId } = useSpace();
+  const { spaceId, ownerId, business } = useSpace();
   const [incomes, setIncomes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(defaultIncomeFilters);
@@ -44,6 +44,25 @@ export function IncomeProvider({ children }) {
   useEffect(() => {
     fetchIncomes();
   }, [fetchIncomes]);
+
+  // Mode entreprise : les ventes saisies sur un autre appareil apparaissent toutes seules (temps réel),
+  // avec un rafraîchissement de secours toutes les 30 s (les suppressions ne sont pas diffusées).
+  useEffect(() => {
+    if (!user || !spaceId || !business) return undefined;
+    const refresh = async () => {
+      const { data } = await supabase.from('incomes').select('*').eq('space_id', spaceId).order('date', { ascending: false });
+      if (data) setIncomes(data);
+    };
+    const channel = supabase
+      .channel(`incomes:${spaceId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'incomes', filter: `space_id=eq.${spaceId}` }, refresh)
+      .subscribe();
+    const timer = setInterval(() => document.visibilityState === 'visible' && refresh(), 30000);
+    return () => {
+      clearInterval(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [user, spaceId, business]);
 
   const addIncome = async (income) => {
     const { data, error } = await supabase

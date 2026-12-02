@@ -7,5 +7,10 @@ export const INCOME_CATEGORIES = [
   { id: 'autre', label: 'Autre', color: '#5d4037' },
 ];
 
+// Catégorie des ventes saisies en mode entreprise (hors de la liste des catégories des comptes simples).
+export const SALES_CATEGORY = { id: 'ventes', label: 'Ventes', color: '#00796b' };
+
 export const getIncomeCategoryById = (id) =>
-  INCOME_CATEGORIES.find((cat) => cat.id === id) || INCOME_CATEGORIES[INCOME_CATEGORIES.length - 1];
+  (id === SALES_CATEGORY.id ? SALES_CATEGORY : null) ||
+  INCOME_CATEGORIES.find((cat) => cat.id === id) ||
+  INCOME_CATEGORIES[INCOME_CATEGORIES.length - 1];
