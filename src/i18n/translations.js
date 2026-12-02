@@ -1,6 +1,11 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Mode entreprise": "Business mode",
+    "Activé": "On",
+    "Désactivé": "Off",
+    "Abonnement": "Subscription",
+    "Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible.": "Business mode is included in the Business subscription. Coming soon.",
     "Le partage est réservé au mode entreprise.": "Sharing is reserved for business mode.",
     "Partager cet espace": "Share this space",
     "Quitter cet espace": "Leave this space",
@@ -399,6 +404,11 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Mode entreprise": "Modo empresa",
+    "Activé": "Activado",
+    "Désactivé": "Desactivado",
+    "Abonnement": "Suscripción",
+    "Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible.": "El modo empresa está incluido en la suscripción Empresa. Próximamente.",
     "Le partage est réservé au mode entreprise.": "El uso compartido está reservado al modo empresa.",
     "Partager cet espace": "Compartir este espacio",
     "Quitter cet espace": "Salir de este espacio",
@@ -797,6 +807,11 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Mode entreprise": "وضع الأعمال",
+    "Activé": "مفعّل",
+    "Désactivé": "معطّل",
+    "Abonnement": "اشتراك",
+    "Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible.": "وضع الأعمال مضمَّن في اشتراك الأعمال. قريبًا.",
     "Le partage est réservé au mode entreprise.": "المشاركة متاحة فقط في وضع الأعمال.",
     "Partager cet espace": "مشاركة هذه المساحة",
     "Quitter cet espace": "مغادرة هذه المساحة",

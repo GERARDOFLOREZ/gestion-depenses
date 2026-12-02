@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../hooks/useAuth';
+import { BUSINESS_TEASER_PUBLIC } from '../data/plans';
 
 export const SpaceContext = createContext(null);
 
@@ -11,6 +12,16 @@ function loadChosen(userId) {
     return localStorage.getItem(storageKey(userId));
   } catch {
     return null;
+  }
+}
+
+const modeKey = (userId) => `gestion-depenses:business-mode:${userId}`;
+
+function loadMode(userId) {
+  try {
+    return localStorage.getItem(modeKey(userId)) !== 'off'; // activé par défaut pour un compte entreprise
+  } catch {
+    return true;
   }
 }
 
@@ -34,7 +45,8 @@ export function SpaceProvider({ children }) {
   const [chosenId, setChosenId] = useState(null);
   const [loadedFor, setLoadedFor] = useState(null);
   const [error, setError] = useState(null);
-  const [business, setBusiness] = useState(false);
+  const [entitled, setEntitled] = useState(false);
+  const [modeOn, setModeOn] = useState(true);
 
   const fetchSpaces = useCallback(async () => {
     if (!userId) return;
@@ -49,7 +61,8 @@ export function SpaceProvider({ children }) {
       supabase.from('user_plans').select('business').eq('user_id', userId).maybeSingle(),
     ]);
     // « Mode entreprise » : activé à la main (puis par abonnement) ; absent = appli simple comme avant.
-    setBusiness(Boolean(plan?.business));
+    setEntitled(Boolean(plan?.business));
+    setModeOn(loadMode(userId));
 
     if (err) {
       console.error('Erreur de chargement des espaces :', err);
@@ -189,6 +202,21 @@ export function SpaceProvider({ children }) {
     [spaces, userId]
   );
 
+  const setBusinessMode = useCallback(
+    (on) => {
+      setModeOn(on);
+      try {
+        localStorage.setItem(modeKey(userId), on ? 'on' : 'off');
+      } catch (error) {
+        console.error('Erreur lors de la sauvegarde du mode :', error);
+      }
+    },
+    [userId]
+  );
+  // entitled = droit (abonnement) ; business = droit ET interrupteur allumé -> fonctions d'entreprise visibles
+  const business = entitled && modeOn;
+  const showBusinessSwitch = entitled || BUSINESS_TEASER_PUBLIC;
+
   const role = currentSpace?.role ?? 'owner';
 
   const value = useMemo(
@@ -198,6 +226,9 @@ export function SpaceProvider({ children }) {
       spaceId,
       role,
       business,
+      entitled,
+      showBusinessSwitch,
+      setBusinessMode,
       isOwner: role === 'owner',
       canWrite: role !== 'viewer',
       ownerId: currentSpace?.user_id ?? userId,
@@ -211,7 +242,7 @@ export function SpaceProvider({ children }) {
       leaveSpace,
     }),
     [
-      visibleSpaces, currentSpace, spaceId, role, business, userId, ready, error,
+      visibleSpaces, currentSpace, spaceId, role, business, entitled, showBusinessSwitch, setBusinessMode, userId, ready, error,
       fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace,
     ]
   );

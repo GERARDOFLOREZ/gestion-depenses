@@ -1634,3 +1634,9 @@ body { color: var(--text); }
 .members-email { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; font-weight: 600; color: var(--text); }
 .members-item select { flex: 1; min-width: 0; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.88rem; background: var(--bg); color: var(--text); }
 .members-pending { color: var(--muted); font-style: normal; font-size: 0.8rem; }
+
+/* ---------- Mode entreprise (bouton du menu) ---------- */
+.side-mode { margin-bottom: 0.6rem; }
+.side-mode .side-link { width: 100%; white-space: nowrap; }
+.side-mode-state { margin-inline-start: auto; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+.side-mode .side-link[aria-pressed="true"] .side-mode-state { color: var(--green-700); }

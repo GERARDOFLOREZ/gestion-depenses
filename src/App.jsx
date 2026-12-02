@@ -150,7 +150,7 @@ function Shell({
   const current = getMenuItem(activeTab);
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
-  const { spaces, currentSpace, canWrite } = useSpace();
+  const { spaces, currentSpace, canWrite, business, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
   const totals = useViewTotals();
   useLanguage();
 
@@ -172,6 +172,14 @@ function Shell({
         onTour={startTour}
         tourPending={!tourDone}
         onLegal={onLegal}
+        mode={{
+          visible: showBusinessSwitch,
+          entitled,
+          on: business,
+          onToggle: () => (entitled
+            ? setBusinessMode(!business)
+            : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
+        }}
       />
 
       <div className="app-content">
