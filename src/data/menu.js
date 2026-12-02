@@ -8,6 +8,7 @@ export const MENU_GROUPS = [
     items: [
       { id: 'expenses', icon: '💸', label: 'Dépenses' },
       { id: 'incomes', icon: '💵', label: 'Revenus' },
+      { id: 'cash', icon: '🧾', label: 'Caisse du jour', business: true },
       { id: 'recurring', icon: '🔁', label: 'Récurrents' },
     ],
   },
