@@ -1397,6 +1397,23 @@ body { color: var(--text); }
   font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0 0.1rem; width: auto; cursor: pointer;
 }
 .lang-select select option { color: #16241c; }
+/* Liste déroulante des menus de l'en-tête (espace, langue) : fond blanc arrondi, choix actuel en vert */
+.lang-select select option { font-weight: 600; }
+.lang-select select option:checked { background: var(--green-600) linear-gradient(0deg, var(--green-600), var(--green-600)); color: #fff; }
+@supports (appearance: base-select) {
+  .lang-select select, .lang-select select::picker(select) { appearance: base-select; }
+  .lang-select select::picker-icon { display: none; }
+  .lang-select select::picker(select) {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.35rem; margin-top: 0.45rem;
+    min-width: 13rem; box-shadow: 0 14px 34px rgba(15, 61, 39, 0.28);
+  }
+  .lang-select select option {
+    padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.92rem; color: var(--text); cursor: pointer;
+  }
+  .lang-select select option::checkmark { display: none; }
+  .lang-select select option:hover, .lang-select select option:focus-visible { background: var(--green-100); color: var(--green-900); outline: none; }
+  .lang-select select option:checked { background: var(--green-600); color: #fff; }
+}
 .space-select select { max-width: 8rem; text-overflow: ellipsis; }
 .auth-page { position: relative; }
 .lang-select.auth-lang {
