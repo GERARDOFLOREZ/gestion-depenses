@@ -12,7 +12,7 @@ const LEAVE_SPACE = '__leave__';
 
 // Petit menu dans l'en-tête : choisir son espace, en créer, renommer ou supprimer un espace.
 function SpaceSwitcher({ className = '' }) {
-  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace } = useSpace();
+  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace, business } = useSpace();
   const [sharing, setSharing] = useState(false);
   // L'espace perso ne peut être ni renommé, ni supprimé, ni partagé ; un espace partagé avec moi, je peux le quitter.
   const isCustom = currentSpace?.kind === 'custom' && currentSpace?.role === 'owner';
@@ -73,13 +73,13 @@ function SpaceSwitcher({ className = '' }) {
           <option key={s.id} value={s.id}>{spaceLabel(s)}</option>
         ))}
         <option value={NEW_SPACE}>＋ {t('Créer un espace')}</option>
-        {isCustom && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
+        {isCustom && business && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
         {isShared && <option value={LEAVE_SPACE}>↩ {t('Quitter cet espace')}</option>}
         {isCustom && <option value={RENAME_SPACE}>✎ {t('Renommer cet espace')}</option>}
         {isCustom && <option value={DELETE_SPACE}>🗑 {t('Supprimer cet espace')}</option>}
       </select>
     </label>
-    {sharing && isCustom && <MembersPanel space={currentSpace} onClose={() => setSharing(false)} />}
+    {sharing && isCustom && business && <MembersPanel space={currentSpace} onClose={() => setSharing(false)} />}
     </>
   );
 }

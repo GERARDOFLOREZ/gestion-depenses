@@ -34,6 +34,7 @@ export function SpaceProvider({ children }) {
   const [chosenId, setChosenId] = useState(null);
   const [loadedFor, setLoadedFor] = useState(null);
   const [error, setError] = useState(null);
+  const [business, setBusiness] = useState(false);
 
   const fetchSpaces = useCallback(async () => {
     if (!userId) return;
@@ -42,10 +43,13 @@ export function SpaceProvider({ children }) {
     // Active les invitations reçues par email (sans effet s'il n'y en a pas).
     await supabase.rpc('accept_my_invites');
 
-    const [{ data, error: err }, { data: memberships }] = await Promise.all([
+    const [{ data, error: err }, { data: memberships }, { data: plan }] = await Promise.all([
       supabase.from('spaces').select('*').order('created_at', { ascending: true }),
       supabase.from('space_members').select('space_id, role').eq('user_id', userId),
+      supabase.from('user_plans').select('business').eq('user_id', userId).maybeSingle(),
     ]);
+    // « Mode entreprise » : activé à la main (puis par abonnement) ; absent = appli simple comme avant.
+    setBusiness(Boolean(plan?.business));
 
     if (err) {
       console.error('Erreur de chargement des espaces :', err);
@@ -193,6 +197,7 @@ export function SpaceProvider({ children }) {
       currentSpace,
       spaceId,
       role,
+      business,
       isOwner: role === 'owner',
       canWrite: role !== 'viewer',
       ownerId: currentSpace?.user_id ?? userId,
@@ -206,7 +211,7 @@ export function SpaceProvider({ children }) {
       leaveSpace,
     }),
     [
-      visibleSpaces, currentSpace, spaceId, role, userId, ready, error,
+      visibleSpaces, currentSpace, spaceId, role, business, userId, ready, error,
       fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace,
     ]
   );

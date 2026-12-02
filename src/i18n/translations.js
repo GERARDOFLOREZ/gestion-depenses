@@ -1,6 +1,7 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Le partage est réservé au mode entreprise.": "Sharing is reserved for business mode.",
     "Partager cet espace": "Share this space",
     "Quitter cet espace": "Leave this space",
     "Quitter l'espace \"{name}\" ?": "Leave the space \"{name}\"?",
@@ -398,6 +399,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Le partage est réservé au mode entreprise.": "El uso compartido está reservado al modo empresa.",
     "Partager cet espace": "Compartir este espacio",
     "Quitter cet espace": "Salir de este espacio",
     "Quitter l'espace \"{name}\" ?": "¿Salir del espacio \"{name}\"?",
@@ -795,6 +797,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Le partage est réservé au mode entreprise.": "المشاركة متاحة فقط في وضع الأعمال.",
     "Partager cet espace": "مشاركة هذه المساحة",
     "Quitter cet espace": "مغادرة هذه المساحة",
     "Quitter l'espace \"{name}\" ?": "هل تريد مغادرة المساحة \"{name}\"؟",
