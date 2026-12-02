@@ -37,6 +37,7 @@ import SpaceSwitcher from './components/SpaceSwitcher';
 import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
+import LiveSalesPage from './components/LiveSalesPage';
 import LegalPage from './components/LegalPage';
 import { hasDoneTour, hasSeenTour, markTourDone, markTourSeen } from './utils/tour';
 import { useSpace } from './hooks/useSpace';
@@ -178,7 +179,7 @@ function Shell({
           entitled,
           on: business,
           onToggle: () => (entitled
-            ? (business && activeTab === 'cash' && setActiveTab('dashboard'), setBusinessMode(!business))
+            ? (business && ['cash', 'live'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
         }}
       />
@@ -259,6 +260,8 @@ function Shell({
             <ExpenseList onEdit={setEditingExpense} />
           </section>
         )}
+
+        {activeTab === 'live' && business && <section className="tab-panel"><LiveSalesPage /></section>}
 
         {activeTab === 'cash' && business && <section className="tab-panel"><CashDayPage /></section>}
 

@@ -1669,3 +1669,13 @@ body { color: var(--text); }
 .cash-gap { margin: 0.25rem 0 0.5rem; font-weight: 700; }
 .cash-history-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.7rem 0.9rem; font-size: 0.88rem; }
 .cash-history-date { font-weight: 700; }
+
+/* ---------- Ventes en direct ---------- */
+.live-badge { margin-inline-start: 0.5rem; font-size: 0.72rem; font-weight: 700; color: var(--green-700); animation: live-blink 2s ease-in-out infinite; }
+@keyframes live-blink { 50% { opacity: 0.45; } }
+.live-total-value { margin: 0.2rem 0 0; font-size: 2rem; font-weight: 800; color: var(--green-900); }
+.live-amount { font-size: 1.6rem; font-weight: 700; text-align: center; }
+.live-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0.25rem 0 0.75rem; }
+.live-pay-btn { padding: 0.9rem 0.5rem; font-size: 1rem; }
+.live-item { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.65rem 0.9rem; font-size: 0.9rem; }
+.live-item .expense-delete-btn { margin-inline-start: auto; }
