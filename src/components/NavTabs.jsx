@@ -36,12 +36,13 @@ function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, o
             <button
               type="button"
               className="side-link"
-              aria-pressed={mode.entitled ? mode.on : false}
+              role="switch"
+              aria-checked={mode.entitled ? mode.on : false}
               onClick={mode.onToggle}
             >
               <span className="side-link-icon">{mode.entitled ? '💼' : '🔒'}</span>
-              {t('Mode entreprise')}
-              <span className="side-mode-state">{mode.entitled ? (mode.on ? t('Activé') : t('Désactivé')) : t('Abonnement')}</span>
+              <span className="side-mode-label">{t('Mode entreprise')}</span>
+              <span className="side-mode-switch" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -49,7 +50,7 @@ function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, o
         {MENU_GROUPS.map((group) => (
           <div key={group.title} className="side-group">
             <p className="side-group-title">{t(group.title)}</p>
-            {group.items.map((item) => (
+            {group.items.filter((item) => !item.business || mode?.on).map((item) => (
               <button
                 key={item.id}
                 type="button"
