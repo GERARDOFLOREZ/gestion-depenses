@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MENU_GROUPS } from '../data/menu';
 import { t } from '../i18n';
 
-function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, onLegal }) {
+function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, onLegal, mode }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -27,6 +27,21 @@ function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, o
               <span className="side-link-icon">🧭</span>
               {t('Visite guidée')}
               {tourPending && <span className="tour-dot tour-dot-inline" aria-hidden="true" />}
+            </button>
+          </div>
+        )}
+
+        {mode?.visible && (
+          <div className="side-mode">
+            <button
+              type="button"
+              className="side-link"
+              aria-pressed={mode.entitled ? mode.on : false}
+              onClick={mode.onToggle}
+            >
+              <span className="side-link-icon">{mode.entitled ? '💼' : '🔒'}</span>
+              {t('Mode entreprise')}
+              <span className="side-mode-state">{mode.entitled ? (mode.on ? t('Activé') : t('Désactivé')) : t('Abonnement')}</span>
             </button>
           </div>
         )}

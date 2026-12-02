@@ -17,7 +17,7 @@ import { pendingDates } from '../utils/recurrence';
  */
 export function useAutomation() {
   const { user } = useAuth();
-  const { spaceId, currentSpace } = useSpace();
+  const { spaceId, currentSpace, isOwner } = useSpace();
   const { accounts, recurring } = useExtras();
   const expenseCtx = useContext(ExpenseContext);
   const incomeCtx = useContext(IncomeContext);
@@ -26,7 +26,7 @@ export function useAutomation() {
   const processing = useRef(new Set());
 
   const ready =
-    user && !accounts.loading && !expenseCtx.loading && !incomeCtx.loading;
+    user && isOwner && !accounts.loading && !expenseCtx.loading && !incomeCtx.loading;
 
   // 1) compte par défaut
   useEffect(() => {
