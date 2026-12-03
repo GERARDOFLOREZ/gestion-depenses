@@ -1730,7 +1730,9 @@ body { color: var(--text); }
 }
 /* Gérer les produits : barre verte comme les autres boutons ; Modifier / Supprimer : pastilles vertes à texte blanc, ombre toujours visible */
 .live-products-form h2 { margin: 0; }
-.expense-form .prod-action { width: auto; padding: 0.4rem 0.85rem; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--green-600), var(--green-700)); color: #fff; font-size: 0.88rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3); }
-.expense-form .prod-action:hover { background: linear-gradient(135deg, #348a39, var(--green-700)); }
 .expense-form .prod-action:active { transform: translateY(1px); box-shadow: 0 2px 6px rgba(46, 125, 50, 0.3); }
 .live-products-form h2 { margin-bottom: 0.75rem; }
+/* Modifier | Supprimer : pastilles vertes, texte blanc, ombre toujours visible */
+.expense-form .prod-action { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.7rem; font-size: 0.85rem; font-weight: 700; color: #fff; text-decoration: none; border-radius: 10px; }
+.expense-form .prod-action:hover { color: #fff; }
+.prod-sep { color: var(--border); }
