@@ -14,6 +14,7 @@ export const MENU_GROUPS = [
       { id: 'live', icon: '🛒', label: 'Ventes en direct', business: true },
       { id: 'cash', icon: '🧾', label: 'Caisse du jour', business: true },
       { id: 'suppliers', icon: '🏭', label: 'Fournisseurs', business: true },
+      { id: 'history', icon: '🕘', label: 'Historique', business: true, owner: true },
       { id: 'recurring', icon: '🔁', label: 'Récurrents' },
     ],
   },
