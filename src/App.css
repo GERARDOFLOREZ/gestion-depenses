@@ -1736,3 +1736,16 @@ body { color: var(--text); }
 .expense-form .prod-action { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.7rem; font-size: 0.85rem; font-weight: 700; color: #fff; text-decoration: none; border-radius: 10px; }
 .expense-form .prod-action:hover { color: #fff; }
 .prod-sep { color: var(--border); }
+
+/* ---------- Mes commerces ---------- */
+.shops-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.shop-card { background: var(--card); border-radius: 16px; padding: 1rem 1.1rem; box-shadow: var(--shadow); }
+.shop-card h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--green-900); overflow-wrap: anywhere; }
+.shop-figures, .shops-total-line { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.4rem; font-size: 0.95rem; }
+.shop-figures span, .shops-total-line span { display: flex; flex-direction: column; }
+.shop-figures strong, .shops-total-line strong { font-size: 1.15rem; }
+.shop-gap-neg { color: #c62828; }
+.shop-actions { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.shop-actions button { flex: 1; width: auto; padding: 0.6rem 0.5rem; font-size: 0.9rem; }
+.shop-actions button { border: none; border-radius: 10px; background: linear-gradient(135deg, var(--green-600), var(--green-700)); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25); cursor: pointer; font-family: inherit; }
+.shop-actions button:active { transform: translateY(1px); }

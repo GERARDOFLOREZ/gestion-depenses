@@ -1,6 +1,14 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Mes commerces": "My shops",
+    "Impossible de charger les commerces. Réessayez dans un instant.": "Could not load the shops. Try again in a moment.",
+    "Aucun commerce pour l'instant. Créez un espace (menu en haut) pour chaque commerce : il apparaîtra ici avec ses ventes du jour.": "No shop yet. Create a space (menu at the top) for each shop: it will appear here with its sales of the day.",
+    "Tous les commerces — aujourd’hui": "All shops — today",
+    "Dépenses du jour": "Expenses of the day",
+    "Aucune vente ni dépense aujourd'hui.": "No sales or expenses today.",
+    "Dernière clôture de caisse": "Last cash closing",
+    "Pas encore de clôture de caisse.": "No cash closing yet.",
     "Compte carte / banque": "Card / bank account",
     "Modifier": "Edit",
     "Vérifiez la vente": "Check the sale",
@@ -476,6 +484,14 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Mes commerces": "Mis comercios",
+    "Impossible de charger les commerces. Réessayez dans un instant.": "No se pudieron cargar los comercios. Inténtelo de nuevo en un momento.",
+    "Aucun commerce pour l'instant. Créez un espace (menu en haut) pour chaque commerce : il apparaîtra ici avec ses ventes du jour.": "Aún no hay comercios. Cree un espacio (menú superior) para cada comercio: aparecerá aquí con sus ventas del día.",
+    "Tous les commerces — aujourd’hui": "Todos los comercios — hoy",
+    "Dépenses du jour": "Gastos del día",
+    "Aucune vente ni dépense aujourd'hui.": "Sin ventas ni gastos hoy.",
+    "Dernière clôture de caisse": "Último cierre de caja",
+    "Pas encore de clôture de caisse.": "Aún no hay cierre de caja.",
     "Compte carte / banque": "Cuenta de tarjeta / banco",
     "Modifier": "Modificar",
     "Vérifiez la vente": "Compruebe la venta",
@@ -951,6 +967,14 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Mes commerces": "محلاتي",
+    "Impossible de charger les commerces. Réessayez dans un instant.": "تعذّر تحميل المحلات. حاول بعد قليل.",
+    "Aucun commerce pour l'instant. Créez un espace (menu en haut) pour chaque commerce : il apparaîtra ici avec ses ventes du jour.": "لا يوجد محل بعد. أنشئ مساحة (القائمة في الأعلى) لكل محل: ستظهر هنا مع مبيعات اليوم.",
+    "Tous les commerces — aujourd’hui": "كل المحلات — اليوم",
+    "Dépenses du jour": "مصاريف اليوم",
+    "Aucune vente ni dépense aujourd'hui.": "لا مبيعات ولا مصاريف اليوم.",
+    "Dernière clôture de caisse": "آخر إغلاق للصندوق",
+    "Pas encore de clôture de caisse.": "لا يوجد إغلاق للصندوق بعد.",
     "Compte carte / banque": "حساب البطاقة / البنك",
     "Modifier": "تعديل",
     "Vérifiez la vente": "تحقق من عملية البيع",
