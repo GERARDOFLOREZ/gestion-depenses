@@ -1,6 +1,7 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Modifier": "Edit",
     "Vérifiez la vente": "Check the sale",
     "J'ai entendu :": "I heard:",
     "Texte entendu": "Heard text",
@@ -474,6 +475,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Modifier": "Modificar",
     "Vérifiez la vente": "Compruebe la venta",
     "J'ai entendu :": "He oído:",
     "Texte entendu": "Texto oído",
@@ -947,6 +949,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Modifier": "تعديل",
     "Vérifiez la vente": "تحقق من عملية البيع",
     "J'ai entendu :": "سمعت:",
     "Texte entendu": "النص المسموع",

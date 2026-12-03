@@ -255,8 +255,15 @@ function LiveSalesPage() {
                 {products.rows.map((p) => (
                   <li key={p.id} className="members-item">
                     <span className="members-email">{p.name} — {money(Number(p.price))}</span>
-                    <button type="button" className="expense-edit-btn" onClick={() => editProduct(p)} aria-label={t('Modifier {name}', { name: p.name })}>✏️</button>
-                    <button type="button" className="expense-delete-btn" onClick={() => removeProduct(p)} aria-label={t('Supprimer {name}', { name: p.name })}>🗑️</button>
+                    <span className="prod-actions">
+                      <button type="button" className="prod-action" onClick={() => editProduct(p)} aria-label={t('Modifier {name}', { name: p.name })}>
+                        <span aria-hidden="true">✏️</span> {t('Modifier')}
+                      </button>
+                      <span className="prod-sep" aria-hidden="true">|</span>
+                      <button type="button" className="prod-action" onClick={() => removeProduct(p)} aria-label={t('Supprimer {name}', { name: p.name })}>
+                        <span aria-hidden="true">🗑️</span> {t('Supprimer')}
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>
