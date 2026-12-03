@@ -3,6 +3,9 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
 import { useView } from '../hooks/useView';
+import { useSpace } from '../hooks/useSpace';
+import { useExtras } from '../hooks/useExtras';
+import { uploadReceipt, removeReceipt } from '../utils/receipts';
 import { CATEGORIES } from '../data/categories';
 import { getTodayISO } from '../utils/formatters';
 import { emptyAmount, amountFromRow, amountPayload } from '../utils/amounts';
@@ -23,13 +26,23 @@ const emptyForm = {
   category: CATEGORIES[0].id,
   date: getTodayISO(),
   account_id: '',
+  supplier_id: '',
+  new_supplier: '',
 };
+
+const NEW_SUPPLIER = '__new';
 
 function ExpenseForm({ editingExpense, onFinishEdit }) {
   const { addExpense, updateExpense } = useExpenses();
   const formRef = useRef(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
+  const { business, spaceId } = useSpace();
+  const { suppliers } = useExtras();
+  const [file, setFile] = useState(null);
+  const [dropReceipt, setDropReceipt] = useState(false);
+  const [fileKey, setFileKey] = useState(0);
+  const [saving, setSaving] = useState(false);
   const { accounts, getAccountCurrency } = useAccounts();
   const { expenseCategories } = useCategories();
   const { accountId } = useView();
@@ -51,10 +64,15 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         category: editingExpense.category,
         date: editingExpense.date,
         account_id: editingExpense.account_id || '',
+        supplier_id: editingExpense.supplier_id || '',
+        new_supplier: '',
       });
     } else {
       setForm(emptyForm);
     }
+    setFile(null);
+    setDropReceipt(false);
+    setFileKey((k) => k + 1);
     setError('');
   }, [editingExpense]);
 
@@ -72,8 +90,9 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
       date: status === 'planned' && prev.date <= getTodayISO() ? tomorrowISO() : status === 'done' ? getTodayISO() : prev.date,
     }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
 
     if (!form.label.trim()) {
       setError(t('Le libellé est obligatoire.'));
@@ -102,15 +121,64 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         : {}),
     };
 
-    if (isEditing) {
-      updateExpense(editingExpense.id, payload);
-      onFinishEdit();
-    } else {
-      addExpense(payload);
+    let warning = '';
+    if (business) {
+      // Fournisseur : existant, ou créé à la volée (même nom = même fournisseur)
+      let supplierId = form.supplier_id;
+      if (supplierId === NEW_SUPPLIER) {
+        const name = form.new_supplier.trim();
+        if (!name) {
+          setError(t('Saisissez le nom du nouveau fournisseur.'));
+          return;
+        }
+        const existing = suppliers.rows.find((x) => x.name.trim().toLowerCase() === name.toLowerCase());
+        if (existing) supplierId = existing.id;
+        else {
+          const res = await suppliers.add({ name });
+          if (res.error) {
+            setError(t("Impossible d'enregistrer le fournisseur."));
+            return;
+          }
+          supplierId = res.data.id;
+        }
+      }
+      payload.supplier_id = supplierId || null;
     }
 
+    setSaving(true);
+    const previousReceipt = isEditing ? editingExpense.receipt_path : null;
+    let expenseId = editingExpense?.id;
+    if (isEditing) {
+      if (business && dropReceipt && !file) payload.receipt_path = null;
+      if (business && file) {
+        const up = await uploadReceipt(spaceId, expenseId, file);
+        if (up.error) warning = up.error;
+        else payload.receipt_path = up.path;
+      }
+      await updateExpense(expenseId, payload);
+      if (business && (dropReceipt || (file && payload.receipt_path)) && previousReceipt) removeReceipt(previousReceipt);
+      onFinishEdit();
+    } else {
+      const res = await addExpense(payload);
+      expenseId = res?.data?.id;
+      if (business && file && expenseId) {
+        const up = await uploadReceipt(spaceId, expenseId, file);
+        if (up.error) warning = up.error;
+        else await updateExpense(expenseId, { receipt_path: up.path });
+      }
+    }
+    setSaving(false);
+
     setForm(emptyForm);
-    setError('');
+    setFile(null);
+    setDropReceipt(false);
+    setFileKey((k) => k + 1);
+    setError(
+      warning === 'size' ? t("Dépense enregistrée, mais le justificatif dépasse 5 Mo.")
+        : warning === 'type' ? t('Dépense enregistrée, mais le justificatif doit être une photo (JPG, PNG, WebP) ou un PDF.')
+        : warning ? t("Dépense enregistrée, mais le justificatif n'a pas pu être envoyé. Modifiez la dépense pour réessayer.")
+        : ''
+    );
   };
 
   const handleCancel = () => {
@@ -209,8 +277,40 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         />
       </div>
 
+      {business && (
+        <>
+          <div className="form-group">
+            <label htmlFor="expense-supplier">{t('Fournisseur (facultatif)')}</label>
+            <select id="expense-supplier" name="supplier_id" value={form.supplier_id} onChange={handleChange}>
+              <option value="">{t('— Aucun —')}</option>
+              {suppliers.rows.map((x) => (
+                <option key={x.id} value={x.id}>{x.name}</option>
+              ))}
+              <option value={NEW_SUPPLIER}>{t('➕ Nouveau fournisseur…')}</option>
+            </select>
+            {form.supplier_id === NEW_SUPPLIER && (
+              <input type="text" name="new_supplier" value={form.new_supplier} onChange={handleChange}
+                maxLength={80} placeholder={t('Nom du fournisseur')} aria-label={t('Nom du fournisseur')} />
+            )}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="expense-receipt">{t('Justificatif (photo ou PDF, facultatif)')}</label>
+            {isEditing && editingExpense.receipt_path && !dropReceipt && !file && (
+              <p className="hint">
+                📎 {t('Un justificatif est déjà enregistré.')}{' '}
+                <button type="button" className="link-btn" onClick={() => setDropReceipt(true)}>{t('Le retirer')}</button>
+              </p>
+            )}
+            {dropReceipt && !file && <p className="hint">{t('Le justificatif sera retiré à l’enregistrement.')}</p>}
+            <input key={fileKey} id="expense-receipt" type="file" accept="image/*,application/pdf"
+              onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          </div>
+        </>
+      )}
+
       <div className="form-actions">
-        <button type="submit">{isEditing ? t('Enregistrer') : t('Ajouter')}</button>
+        <button type="submit" disabled={saving}>{isEditing ? t('Enregistrer') : t('Ajouter')}</button>
         {isEditing && (
           <button type="button" className="cancel-btn" onClick={handleCancel}>
             {t('Annuler')}
