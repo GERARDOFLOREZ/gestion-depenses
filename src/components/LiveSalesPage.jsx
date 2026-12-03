@@ -31,8 +31,14 @@ function LiveSalesPage() {
   const [editingId, setEditingId] = useState(null);
   const [sheet, setSheet] = useState(null); // { text } : fiche de vérification après dictée
 
-  const cash = accounts.find((a) => a.type === 'especes');
-  const card = accounts.find((a) => a.type !== 'especes');
+  // Comptes proposés : tous dans la même devise que le compte principal de la caisse, pour ne jamais mélanger les montants
+  const baseCurrency = (accounts.find((a) => a.type === 'especes') || accounts[0])?.currency;
+  const cashAccounts = accounts.filter((a) => a.type === 'especes' && a.currency === baseCurrency);
+  const cardAccounts = accounts.filter((a) => a.type !== 'especes' && a.type !== 'epargne' && a.currency === baseCurrency);
+  const [cashId, setCashId] = useState('');
+  const [cardId, setCardId] = useState('');
+  const cash = cashAccounts.find((a) => a.id === cashId) || cashAccounts[0];
+  const card = cardAccounts.find((a) => a.id === cardId) || cardAccounts[0];
   const accountById = (id) => accounts.find((a) => a.id === id);
   const currency = (cash || card) ? getAccountCurrency((cash || card).id) : null;
   const money = (n) => formatAmount(n, currency);
@@ -220,6 +226,26 @@ function LiveSalesPage() {
         )}
 
         <p className="live-cart-total">{t('Total')} : <strong>{money(cartTotal)}</strong></p>
+        {(cashAccounts.length > 1 || cardAccounts.length > 1) && (
+          <div className="form-row">
+            {cashAccounts.length > 1 && (
+              <div className="form-group">
+                <label htmlFor="live-cash-acc">{t('Compte espèces')}</label>
+                <select id="live-cash-acc" value={cash.id} onChange={(e) => setCashId(e.target.value)}>
+                  {cashAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+            )}
+            {cardAccounts.length > 1 && (
+              <div className="form-group">
+                <label htmlFor="live-card-acc">{t('Compte carte / banque')}</label>
+                <select id="live-card-acc" value={card.id} onChange={(e) => setCardId(e.target.value)}>
+                  {cardAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
         <div className="live-pay">
           <button type="button" className="live-pay-btn" onClick={() => sell(cash)} disabled={!cash}>💵 {t('Espèces')}</button>
           <button type="button" className="live-pay-btn" onClick={() => sell(card)} disabled={!card}>💳 {t('Carte / banque')}</button>

@@ -1718,3 +1718,18 @@ body { color: var(--text); }
 .live-sheet-redo { width: auto; }
 .live-products-form .members-email { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
 .live-products-form .prod-actions { margin-left: auto; }
+/* Liste déroulante du filtre « Tous les comptes » : même style que les menus de l'en-tête */
+.account-select option { font-weight: 600; color: var(--text); }
+.account-select option:checked { background: var(--green-600) linear-gradient(0deg, var(--green-600), var(--green-600)); color: #fff; }
+@supports (appearance: base-select) {
+  .account-select, .account-select::picker(select) { appearance: base-select; }
+  .account-select::picker-icon { color: var(--green-700); }
+  .account-select::picker(select) {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.35rem; margin-top: 0.45rem;
+    box-shadow: 0 14px 34px rgba(15, 61, 39, 0.28);
+  }
+  .account-select option { padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.92rem; cursor: pointer; }
+  .account-select option::checkmark { display: none; }
+  .account-select option:hover, .account-select option:focus-visible { background: var(--green-100); color: var(--green-900); outline: none; }
+  .account-select option:checked { background: var(--green-600); color: #fff; }
+}

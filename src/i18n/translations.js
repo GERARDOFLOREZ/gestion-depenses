@@ -1,6 +1,7 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Compte carte / banque": "Card / bank account",
     "Modifier": "Edit",
     "Vérifiez la vente": "Check the sale",
     "J'ai entendu :": "I heard:",
@@ -475,6 +476,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Compte carte / banque": "Cuenta de tarjeta / banco",
     "Modifier": "Modificar",
     "Vérifiez la vente": "Compruebe la venta",
     "J'ai entendu :": "He oído:",
@@ -949,6 +951,7 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Compte carte / banque": "حساب البطاقة / البنك",
     "Modifier": "تعديل",
     "Vérifiez la vente": "تحقق من عملية البيع",
     "J'ai entendu :": "سمعت:",
