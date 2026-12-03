@@ -37,6 +37,8 @@ import SpaceSwitcher from './components/SpaceSwitcher';
 import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
+import { takePendingTab } from './utils/pendingTab';
+import ShopsPage from './components/ShopsPage';
 import LiveSalesPage from './components/LiveSalesPage';
 import LegalPage from './components/LegalPage';
 import { hasDoneTour, hasSeenTour, markTourDone, markTourSeen } from './utils/tour';
@@ -72,7 +74,7 @@ function Dashboard({ onSeeBudgets, onSeePlanned, onSeeCash }) {
 function App() {
   const { user, loading, signOut, recovering } = useAuth();
   useLanguage(); // se réabonne : tout l'arbre se réaffiche quand la langue change
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => takePendingTab() || 'dashboard');
   const [editingExpense, setEditingExpense] = useState(null);
   const [editingIncome, setEditingIncome] = useState(null);
   const [legalDoc, setLegalDoc] = useState(null); // 'terms' | 'privacy' | null
@@ -179,7 +181,7 @@ function Shell({
           entitled,
           on: business,
           onToggle: () => (entitled
-            ? (business && ['cash', 'live'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
+            ? (business && ['cash', 'live', 'shops'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
         }}
       />
@@ -260,6 +262,8 @@ function Shell({
             <ExpenseList onEdit={setEditingExpense} />
           </section>
         )}
+
+        {activeTab === 'shops' && business && <section className="tab-panel"><ShopsPage onOpen={setActiveTab} /></section>}
 
         {activeTab === 'live' && business && <section className="tab-panel"><LiveSalesPage /></section>}
 

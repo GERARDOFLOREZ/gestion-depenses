@@ -1,7 +1,10 @@
 export const MENU_GROUPS = [
   {
     title: 'Aperçu',
-    items: [{ id: 'dashboard', icon: '📊', label: 'Tableau de bord' }],
+    items: [
+      { id: 'dashboard', icon: '📊', label: 'Tableau de bord' },
+      { id: 'shops', icon: '🏪', label: 'Mes commerces', business: true },
+    ],
   },
   {
     title: 'Opérations',
