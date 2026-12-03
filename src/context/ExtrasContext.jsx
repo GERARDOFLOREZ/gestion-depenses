@@ -15,10 +15,11 @@ export function ExtrasProvider({ children }) {
   const debts = useSupabaseTable('debts');
   const debtPayments = useSupabaseTable('debt_payments', { orderBy: 'date' });
   const cashClosings = useSupabaseTable('cash_closings', { orderBy: 'date' });
+  const products = useSupabaseTable('products', { orderBy: 'name', ascending: true });
 
   return (
     <ExtrasContext.Provider
-      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings }}
+      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings, products }}
     >
       {children}
     </ExtrasContext.Provider>

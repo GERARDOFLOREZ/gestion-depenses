@@ -1679,3 +1679,17 @@ body { color: var(--text); }
 .live-pay-btn { padding: 0.9rem 0.5rem; font-size: 1rem; }
 .live-item { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.65rem 0.9rem; font-size: 0.9rem; }
 .live-item .expense-delete-btn { margin-inline-start: auto; }
+.live-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
+.live-product { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem 0.4rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.9rem; box-shadow: none; }
+.live-product:active { background: var(--green-100); }
+.live-product span { font-size: 0.8rem; color: var(--muted); }
+.live-mic { width: 100%; margin-bottom: 0.6rem; background: var(--bg); color: var(--green-900); border: 1px solid var(--green-600); box-shadow: none; }
+.live-mic.on { background: var(--green-100); animation: live-blink 1.2s ease-in-out infinite; }
+.live-cart { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.live-cart li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
+.live-cart-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.live-cart-qty { display: inline-flex; gap: 0.3rem; }
+.live-cart-qty button { width: 2rem; height: 2rem; padding: 0; border-radius: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+.live-cart-total { margin: 0.4rem 0; font-size: 1.05rem; }
+.live-manage { padding: 0; background: none; border: none; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.is-readonly .live-products-form { display: none; }
