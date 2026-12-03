@@ -26,9 +26,10 @@ function LiveSalesPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
-  const [heard, setHeard] = useState('');
   const [newProduct, setNewProduct] = useState({ name: '', price: '' });
   const [manage, setManage] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [sheet, setSheet] = useState(null); // { text } : fiche de vérification après dictée
 
   const cash = accounts.find((a) => a.type === 'especes');
   const card = accounts.find((a) => a.type !== 'especes');
@@ -65,25 +66,41 @@ function LiveSalesPage() {
   const freeValue = Number(amount) > 0 ? Number(amount) : 0;
   const cartTotal = round2(cart.reduce((s, l) => s + l.qty * Number(l.product.price), 0) + freeValue);
 
-  const sell = async (account) => {
-    setMessage('');
-    if (cartTotal <= 0) return setError(t('Ajoutez un produit ou saisissez un montant.'));
-    if (!account) return setError(t("Créez d'abord le compte correspondant dans « Comptes »."));
+  const saveRows = async (rows, account) => {
+    const total = round2(rows.reduce((n, r) => n + r.amount, 0));
+    if (total <= 0) { setError(t('Ajoutez un produit ou saisissez un montant.')); return false; }
+    if (!account) { setError(t("Créez d'abord le compte correspondant dans « Comptes ».")); return false; }
     setError('');
-    const rows = cart.map((l) => ({
-      label: l.product.name, amount: round2(l.qty * Number(l.product.price)), quantity: l.qty, product_id: l.product.id,
-    }));
-    if (freeValue) rows.push({ label: note.trim() || t('Vente'), amount: freeValue });
     for (const row of rows) {
       const res = await addIncome({ ...row, category: SALES, date: today, account_id: account.id });
-      if (res?.error) return setError(t("Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?"));
+      if (res?.error) { setError(t("Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?")); return false; }
     }
+    setMessage(t('✔ Vente de {amount} enregistrée.', { amount: money(total) }));
+    return true;
+  };
+  const toRows = (lines) => lines.map((l) => ({
+    label: l.product.name, amount: round2(l.qty * Number(l.product.price)), quantity: l.qty, product_id: l.product.id,
+  }));
+
+  const sell = async (account) => {
+    setMessage('');
+    const rows = toRows(cart);
+    if (freeValue) rows.push({ label: note.trim() || t('Vente'), amount: freeValue });
+    if (!(await saveRows(rows, account))) return;
     setCart([]);
     setAmount('');
     setNote('');
-    setHeard('');
-    setMessage(t('✔ Vente de {amount} enregistrée.', { amount: money(cartTotal) }));
     inputRef.current?.focus();
+  };
+
+  // Fiche de vérification (dictée) : rien n'est enregistré avant le choix du paiement
+  const sheetParsed = sheet ? parseVoiceSale(sheet.text, products.rows) : null;
+  const sheetTotal = sheetParsed ? round2(sheetParsed.lines.reduce((n, l) => n + l.qty * Number(l.product.price), 0)) : 0;
+  const paySheet = async (account) => {
+    if (!sheetParsed.lines.length) return setSheet({ ...sheet, error: t('Aucun produit reconnu. Modifiez le texte ou redites.') });
+    setMessage('');
+    if (await saveRows(toRows(sheetParsed.lines), account)) setSheet(null);
+    else setSheet({ ...sheet });
   };
 
   // ----- Produits -----
@@ -93,10 +110,18 @@ function LiveSalesPage() {
     const price = Number(newProduct.price);
     if (!name || !(price >= 0) || newProduct.price === '') return setError(t('Saisissez le nom et le prix du produit.'));
     setError('');
-    const existing = products.rows.find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
-    const res = existing ? await products.update(existing.id, { price }) : await products.add({ name, price });
+    const existing = editingId
+      ? { id: editingId }
+      : products.rows.find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
+    const res = existing ? await products.update(existing.id, { name, price }) : await products.add({ name, price });
     if (res.error) return setError(t("Impossible d'enregistrer le produit. Le mode entreprise est-il activé ?"));
     setNewProduct({ name: '', price: '' });
+    setEditingId(null);
+  };
+  const editProduct = (p) => {
+    setEditingId(p.id);
+    setNewProduct({ name: p.name, price: String(p.price) });
+    setError('');
   };
   const removeProduct = async (p) => {
     if (!window.confirm(t('Supprimer le produit « {name} » ? Les ventes déjà enregistrées sont conservées.', { name: p.name }))) return;
@@ -114,11 +139,7 @@ function LiveSalesPage() {
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => {
-      const text = e.results[0][0].transcript;
-      const { lines, unknown } = parseVoiceSale(text, products.rows);
-      lines.forEach((l) => addToCart(l.product, l.qty));
-      setHeard(text);
-      if (unknown.length) setError(t('Non reconnu : {items}. Touchez le produit ou ajoutez-le dans « Gérer les produits ».', { items: unknown.join(', ') }));
+        setSheet({ text: e.results[0][0].transcript });
     };
     rec.onerror = (e) => setError(e.error === 'not-allowed' ? t("Autorisez le micro dans le navigateur pour dicter une vente.") : t("Je n'ai pas bien entendu. Réessayez."));
     rec.onend = () => setListening(false);
@@ -170,7 +191,6 @@ function LiveSalesPage() {
             🎤 {listening ? t("J'écoute…") : t('Dicter une vente')}
           </button>
         )}
-        {heard && <p className="hint">{t('J’ai entendu : « {text} »', { text: heard })}</p>}
 
         {cart.length > 0 && (
           <ul className="live-cart">
@@ -228,12 +248,14 @@ function LiveSalesPage() {
                 <input id="prod-price" type="number" min="0" step="0.01" inputMode="decimal" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} />
               </div>
             </div>
-            <button type="submit">{t('Ajouter / mettre à jour le prix')}</button>
+            <button type="submit">{editingId ? t('Enregistrer les modifications') : t('Ajouter / mettre à jour le prix')}</button>
+            {editingId && <button type="button" onClick={() => { setEditingId(null); setNewProduct({ name: '', price: '' }); }}>{t('Annuler la modification')}</button>}
             {products.rows.length > 0 && (
               <ul className="members-list">
                 {products.rows.map((p) => (
                   <li key={p.id} className="members-item">
                     <span className="members-email">{p.name} — {money(Number(p.price))}</span>
+                    <button type="button" className="expense-edit-btn" onClick={() => editProduct(p)} aria-label={t('Modifier {name}', { name: p.name })}>✏️</button>
                     <button type="button" className="expense-delete-btn" onClick={() => removeProduct(p)} aria-label={t('Supprimer {name}', { name: p.name })}>🗑️</button>
                   </li>
                 ))}
@@ -262,6 +284,46 @@ function LiveSalesPage() {
             })}
           </ul>
         </>
+      )}
+      {sheet && (
+        <div className="legal-backdrop" onClick={() => setSheet(null)}>
+          <article className="legal-panel live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-sheet-title" onClick={(e) => e.stopPropagation()}>
+            <header className="legal-head">
+              <h2 id="live-sheet-title">🎤 {t('Vérifiez la vente')}</h2>
+              <button type="button" className="legal-close" onClick={() => setSheet(null)} aria-label={t('Fermer')}>✕</button>
+            </header>
+            <div className="legal-body">
+              <p className="live-sheet-label">{t("J'ai entendu :")}</p>
+              <div className="live-sheet-heard">
+                <input aria-label={t('Texte entendu')} className="live-sheet-text" value={sheet.text}
+                  onChange={(e) => setSheet({ text: e.target.value })} />
+                <button type="button" className="live-sheet-redo" onClick={listen} disabled={listening}>
+                  🎤 {listening ? t("J'écoute…") : t('Redire')}
+                </button>
+              </div>
+              {sheetParsed.lines.length > 0 && (
+                <ul className="live-cart">
+                  {sheetParsed.lines.map((l) => (
+                    <li key={l.product.id}>
+                      <span className="live-cart-name">{l.qty} × {l.product.name}</span>
+                      <strong>{money(round2(l.qty * Number(l.product.price)))}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {sheetParsed.unknown.length > 0 && (
+                <p className="form-error">{t('Non reconnu : {items}. Touchez le produit ou ajoutez-le dans « Gérer les produits ».', { items: sheetParsed.unknown.join(', ') })}</p>
+              )}
+              {sheet.error && <p className="form-error">{sheet.error}</p>}
+              {error && <p className="form-error">{error}</p>}
+              <p className="live-cart-total">{t('Total')} : <strong>{money(sheetTotal)}</strong></p>
+            </div>
+            <footer className="live-sheet-foot">
+              <button type="button" className="live-pay-btn" onClick={() => paySheet(cash)} disabled={!cash || !sheetParsed.lines.length}>💵 {t('Espèces')}</button>
+              <button type="button" className="live-pay-btn" onClick={() => paySheet(card)} disabled={!card || !sheetParsed.lines.length}>💳 {t('Carte / banque')}</button>
+            </footer>
+          </article>
+        </div>
       )}
     </>
   );

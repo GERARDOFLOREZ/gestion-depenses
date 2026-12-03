@@ -1,6 +1,14 @@
 // Traductions (clé = texte français).
 export const translations = {
   "en": {
+    "Vérifiez la vente": "Check the sale",
+    "J'ai entendu :": "I heard:",
+    "Texte entendu": "Heard text",
+    "Redire": "Say again",
+    "Aucun produit reconnu. Modifiez le texte ou redites.": "No product recognised. Edit the text or say it again.",
+    "Modifier {name}": "Edit {name}",
+    "Enregistrer les modifications": "Save changes",
+    "Annuler la modification": "Cancel editing",
     "Ajoutez un produit ou saisissez un montant.": "Add a product or enter an amount.",
     "Saisissez le nom et le prix du produit.": "Enter the product name and price.",
     "Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?": "Could not save the sale. Is business mode on?",
@@ -466,6 +474,14 @@ export const translations = {
     "dont reporté : {amount}": "incl. carried over: {amount}"
   },
   "es": {
+    "Vérifiez la vente": "Compruebe la venta",
+    "J'ai entendu :": "He oído:",
+    "Texte entendu": "Texto oído",
+    "Redire": "Repetir",
+    "Aucun produit reconnu. Modifiez le texte ou redites.": "Ningún producto reconocido. Edite el texto o repita.",
+    "Modifier {name}": "Modificar {name}",
+    "Enregistrer les modifications": "Guardar los cambios",
+    "Annuler la modification": "Cancelar la modificación",
     "Ajoutez un produit ou saisissez un montant.": "Añada un producto o introduzca un importe.",
     "Saisissez le nom et le prix du produit.": "Introduzca el nombre y el precio del producto.",
     "Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?": "No se pudo guardar la venta. ¿Está activado el modo empresa?",
@@ -931,6 +947,14 @@ export const translations = {
     "dont reporté : {amount}": "incl. arrastrado: {amount}"
   },
   "ar": {
+    "Vérifiez la vente": "تحقق من عملية البيع",
+    "J'ai entendu :": "سمعت:",
+    "Texte entendu": "النص المسموع",
+    "Redire": "أعد القول",
+    "Aucun produit reconnu. Modifiez le texte ou redites.": "لم يتم التعرف على أي منتج. عدّل النص أو أعد القول.",
+    "Modifier {name}": "تعديل {name}",
+    "Enregistrer les modifications": "حفظ التعديلات",
+    "Annuler la modification": "إلغاء التعديل",
     "Ajoutez un produit ou saisissez un montant.": "أضف منتجًا أو أدخل مبلغًا.",
     "Saisissez le nom et le prix du produit.": "أدخل اسم المنتج وسعره.",
     "Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?": "تعذّر حفظ البيع. هل وضع الأعمال مفعّل؟",

@@ -1693,3 +1693,9 @@ body { color: var(--text); }
 .live-cart-total { margin: 0.4rem 0; font-size: 1.05rem; }
 .live-manage { padding: 0; background: none; border: none; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .is-readonly .live-products-form { display: none; }
+.live-sheet-label { margin: 0.5rem 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+.live-sheet-heard { display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 0.75rem; }
+.live-sheet-text { flex: 1; min-width: 0; font-size: 1.25rem; font-weight: 700; color: var(--text); }
+.live-sheet-redo { flex: none; background: var(--bg); color: var(--green-900); border: 1px solid var(--green-600); box-shadow: none; }
+.live-sheet-foot { display: flex; gap: 0.6rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--border); }
+.live-sheet-foot .live-pay-btn { flex: 1; }
