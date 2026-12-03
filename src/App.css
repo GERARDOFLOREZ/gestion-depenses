@@ -1679,3 +1679,60 @@ body { color: var(--text); }
 .live-pay-btn { padding: 0.9rem 0.5rem; font-size: 1rem; }
 .live-item { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding: 0.65rem 0.9rem; font-size: 0.9rem; }
 .live-item .expense-delete-btn { margin-inline-start: auto; }
+.live-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
+.live-product { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem 0.4rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.9rem; box-shadow: none; }
+.live-product:active { background: var(--green-100); }
+.live-product span { font-size: 0.8rem; color: var(--muted); }
+.live-mic { width: 100%; margin-bottom: 0.6rem; background: var(--bg); color: var(--green-900); border: 1px solid var(--green-600); box-shadow: none; }
+.live-mic.on { background: var(--green-100); animation: live-blink 1.2s ease-in-out infinite; }
+.live-cart { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.live-cart li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
+.live-cart-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.live-cart-qty { display: inline-flex; gap: 0.3rem; }
+.live-cart-qty button { width: 2rem; height: 2rem; padding: 0; border-radius: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+.live-cart-total { margin: 0.4rem 0; font-size: 1.05rem; }
+.is-readonly .live-products-form { display: none; }
+.live-sheet-label { margin: 0.5rem 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+.live-sheet-heard { display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 0.75rem; }
+.live-sheet-text { flex: 1; min-width: 0; font-size: 1.25rem; font-weight: 700; color: var(--text); }
+.live-sheet-redo { flex: none; background: var(--bg); color: var(--green-900); border: 1px solid var(--green-600); box-shadow: none; }
+.live-sheet-foot { display: flex; gap: 0.6rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--border); }
+.live-sheet-foot .live-pay-btn { flex: 1; }
+.prod-actions { display: inline-flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+.prod-sep { color: var(--muted); }
+/* Boutons de la page Ventes en direct : priorité sur le style général des boutons de formulaire */
+.expense-form .live-product { width: auto; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: none; padding: 0.7rem 0.4rem; }
+.expense-form .live-product strong { color: var(--green-900); }
+.expense-form .live-product span { color: var(--muted); }
+.expense-form .live-product:hover, .expense-form .live-product:active { background: var(--green-100); }
+.expense-form .live-mic { background: var(--bg); color: var(--green-900); border: 1px solid var(--green-600); box-shadow: none; }
+.expense-form .live-mic.on { background: var(--green-100); }
+.expense-form .live-cart-qty button { width: 2rem; height: 2rem; padding: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: none; }
+.expense-form .expense-form .expense-form .live-products-form-actions, .live-products-form > button { margin-top: 0.5rem; }
+.live-products-form .members-list { margin-top: 0.9rem; }
+.live-sheet-redo { width: auto; }
+.live-products-form .members-email { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.live-products-form .prod-actions { margin-left: auto; }
+/* Liste déroulante du filtre « Tous les comptes » : même style que les menus de l'en-tête */
+.account-select option { font-weight: 600; color: var(--text); }
+.account-select option:checked { background: var(--green-600) linear-gradient(0deg, var(--green-600), var(--green-600)); color: #fff; }
+@supports (appearance: base-select) {
+  .account-select, .account-select::picker(select) { appearance: base-select; }
+  .account-select::picker-icon { color: var(--green-700); }
+  .account-select::picker(select) {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.35rem; margin-top: 0.45rem;
+    box-shadow: 0 14px 34px rgba(15, 61, 39, 0.28);
+  }
+  .account-select option { padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.92rem; cursor: pointer; }
+  .account-select option::checkmark { display: none; }
+  .account-select option:hover, .account-select option:focus-visible { background: var(--green-100); color: var(--green-900); outline: none; }
+  .account-select option:checked { background: var(--green-600); color: #fff; }
+}
+/* Gérer les produits : barre verte comme les autres boutons ; Modifier / Supprimer : pastilles vertes à texte blanc, ombre toujours visible */
+.live-products-form h2 { margin: 0; }
+.expense-form .prod-action:active { transform: translateY(1px); box-shadow: 0 2px 6px rgba(46, 125, 50, 0.3); }
+.live-products-form h2 { margin-bottom: 0.75rem; }
+/* Modifier | Supprimer : pastilles vertes, texte blanc, ombre toujours visible */
+.expense-form .prod-action { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.7rem; font-size: 0.85rem; font-weight: 700; color: #fff; text-decoration: none; border-radius: 10px; }
+.expense-form .prod-action:hover { color: #fff; }
+.prod-sep { color: var(--border); }

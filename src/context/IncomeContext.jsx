@@ -72,9 +72,10 @@ export function IncomeProvider({ children }) {
 
     if (error) {
       console.error('Erreur lors de l\'ajout du revenu :', error);
-      return;
+      return { error };
     }
     setIncomes((prev) => [data[0], ...prev]);
+    return { data: data[0] };
   };
 
   const updateIncome = async (id, updates) => {
