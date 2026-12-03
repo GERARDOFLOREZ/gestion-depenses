@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { removeReceipt } from '../utils/receipts';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../hooks/useAuth';
 import { useSpace } from '../hooks/useSpace';
@@ -57,9 +58,10 @@ export function ExpenseProvider({ children }) {
 
     if (error) {
       console.error('Erreur lors de l\'ajout de la dépense :', error);
-      return;
+      return { error };
     }
     setExpenses((prev) => [data[0], ...prev]);
+    return { data: data[0] };
   };
 
   const updateExpense = async (id, updates) => {
@@ -71,12 +73,14 @@ export function ExpenseProvider({ children }) {
 
     if (error) {
       console.error('Erreur lors de la modification de la dépense :', error);
-      return;
+      return { error };
     }
     setExpenses((prev) => prev.map((exp) => (exp.id === id ? data[0] : exp)));
+    return { data: data[0] };
   };
 
   const deleteExpense = async (id) => {
+    const receipt = expenses.find((exp) => exp.id === id)?.receipt_path;
     const { error } = await supabase.from('expenses').delete().eq('id', id);
 
     if (error) {
@@ -84,6 +88,7 @@ export function ExpenseProvider({ children }) {
       return;
     }
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+    removeReceipt(receipt); // le justificatif part avec la dépense
   };
 
   return (

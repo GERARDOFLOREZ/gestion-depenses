@@ -1659,7 +1659,7 @@ body { color: var(--text); }
 /* Interrupteur (style iPhone) : tient sur la ligne, vert quand le mode est activé */
 .side-mode-switch { flex: none; position: relative; width: 2.3rem; height: 1.35rem; margin-inline-start: auto; border-radius: 999px; background: #c8d1cc; transition: background 0.2s; }
 .side-mode-switch::after { content: ''; position: absolute; top: 0.125rem; inset-inline-start: 0.125rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: inset-inline-start 0.2s; }
-.side-mode .side-link[aria-checked="true"] .side-mode-switch { background: #34c759; }
+.side-mode .side-link[aria-checked="true"] .side-mode-switch { background: #16a34a; box-shadow: inset 0 0 0 1px rgba(0, 70, 30, 0.35); }
 .side-mode .side-link[aria-checked="true"] .side-mode-switch::after { inset-inline-start: 1.05rem; }
 
 /* ---------- Caisse du jour ---------- */
@@ -1749,3 +1749,14 @@ body { color: var(--text); }
 .shop-actions button { flex: 1; width: auto; padding: 0.6rem 0.5rem; font-size: 0.9rem; }
 .shop-actions button { border: none; border-radius: 10px; background: linear-gradient(135deg, var(--green-600), var(--green-700)); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25); cursor: pointer; font-family: inherit; }
 .shop-actions button:active { transform: translateY(1px); }
+
+/* ---------- Fournisseurs ---------- */
+.link-btn { padding: 0; border: none; background: none; box-shadow: none; color: var(--green-600); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; width: auto; }
+.suppliers-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.supplier-card h3 { margin: 0 0 0.3rem; font-size: 1.05rem; color: var(--green-900); overflow-wrap: anywhere; }
+.prod-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0; }
+.supplier-expenses { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.supplier-expenses li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; flex-wrap: wrap; }
+.supplier-exp-label { flex: 1; min-width: 6rem; overflow-wrap: anywhere; }
+.supplier-card.expense-form .prod-action { padding: 0.3rem 0.6rem; }
+.prod-actions-row .prod-actions { margin-left: 0; }

@@ -38,6 +38,7 @@ import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
 import { takePendingTab } from './utils/pendingTab';
+import SuppliersPage from './components/SuppliersPage';
 import ShopsPage from './components/ShopsPage';
 import LiveSalesPage from './components/LiveSalesPage';
 import LegalPage from './components/LegalPage';
@@ -181,7 +182,7 @@ function Shell({
           entitled,
           on: business,
           onToggle: () => (entitled
-            ? (business && ['cash', 'live', 'shops'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
+            ? (business && ['cash', 'live', 'shops', 'suppliers'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
         }}
       />
@@ -266,6 +267,8 @@ function Shell({
         {activeTab === 'shops' && business && <section className="tab-panel"><ShopsPage onOpen={setActiveTab} /></section>}
 
         {activeTab === 'live' && business && <section className="tab-panel"><LiveSalesPage /></section>}
+
+        {activeTab === 'suppliers' && business && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
 
         {activeTab === 'cash' && business && <section className="tab-panel"><CashDayPage /></section>}
 
