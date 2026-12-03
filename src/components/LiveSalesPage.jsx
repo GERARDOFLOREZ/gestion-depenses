@@ -153,7 +153,10 @@ function LiveSalesPage() {
     try { rec.start(); } catch { setListening(false); }
   };
 
-  const timeOf = (iso) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const timeOf = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  };
   const entries = Object.entries(totals);
 
   return (
