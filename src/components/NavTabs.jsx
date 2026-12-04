@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
-import { MENU_GROUPS } from '../data/menu';
 import { t } from '../i18n';
 
-function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, onLegal, mode }) {
+function NavTabs({ groups, activeTab, onTabChange, open, onClose, onTour, tourPending, onLegal, mode }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -47,10 +46,10 @@ function NavTabs({ activeTab, onTabChange, open, onClose, onTour, tourPending, o
           </div>
         )}
 
-        {MENU_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="side-group">
             <p className="side-group-title">{t(group.title)}</p>
-            {group.items.filter((item) => (!item.business || mode?.on) && (!item.owner || mode?.owner)).map((item) => (
+            {group.items.filter((item) => !item.owner || mode?.owner).map((item) => (
               <button
                 key={item.id}
                 type="button"

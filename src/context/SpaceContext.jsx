@@ -123,12 +123,12 @@ export function SpaceProvider({ children }) {
   );
 
   const createSpace = useCallback(
-    async (name) => {
+    async (name, { activity = false } = {}) => {
       const clean = name.trim();
       if (!clean) return { error: new Error('Nom vide') };
       const { data, error: err } = await supabase
         .from('spaces')
-        .insert([{ user_id: userId, name: clean, kind: 'custom' }])
+        .insert([{ user_id: userId, name: clean, kind: 'custom', is_activity: activity }])
         .select()
         .single();
       if (err) {
@@ -219,6 +219,16 @@ export function SpaceProvider({ children }) {
 
   const role = currentSpace?.role ?? 'owner';
 
+  // Mode entreprise, deux niveaux : « groupe » (aucune activité ouverte : vue du patron sur toutes ses
+  // activités) ou « activité » (une seule activité ouverte : tout le menu ne montre que ses données).
+  // Seuls les espaces marqués « activité » comptent ; le perso et la CESAM n'y entrent jamais.
+  const activities = useMemo(() => visibleSpaces.filter((s) => s.is_activity), [visibleSpaces]);
+  const inActivity = business && Boolean(currentSpace?.is_activity);
+  const leaveActivity = useCallback(() => {
+    const perso = spaces.find((s) => s.kind === 'perso');
+    if (perso) setSpaceId(perso.id);
+  }, [spaces, setSpaceId]);
+
   const value = useMemo(
     () => ({
       spaces: visibleSpaces,
@@ -226,6 +236,9 @@ export function SpaceProvider({ children }) {
       spaceId,
       role,
       business,
+      activities,
+      inActivity,
+      leaveActivity,
       entitled,
       showBusinessSwitch,
       setBusinessMode,
@@ -242,7 +255,7 @@ export function SpaceProvider({ children }) {
       leaveSpace,
     }),
     [
-      visibleSpaces, currentSpace, spaceId, role, business, entitled, showBusinessSwitch, setBusinessMode, userId, ready, error,
+      visibleSpaces, currentSpace, spaceId, role, business, activities, inActivity, leaveActivity, entitled, showBusinessSwitch, setBusinessMode, userId, ready, error,
       fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace,
     ]
   );

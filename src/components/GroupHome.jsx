@@ -4,6 +4,7 @@ import { useSpace } from '../hooks/useSpace';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
+import PatronDashboard from './PatronDashboard';
 import { setPendingTab } from '../utils/pendingTab';
 import { t } from '../i18n';
 
@@ -19,9 +20,8 @@ const add = (map, spaceId, code, key, amount) => {
  * avec les ventes du jour, les dépenses du jour et l'écart de la dernière clôture de caisse.
  * Les montants ne sont jamais additionnés entre devises différentes.
  */
-function ShopsPage({ onOpen }) {
-  const { spaces, spaceId, setSpaceId } = useSpace();
-  const shops = spaces.filter((s) => s.kind !== 'perso');
+function GroupHome({ onOpen }) {
+  const { activities: shops, spaceId, setSpaceId, createSpace } = useSpace();
   const ids = shops.map((s) => s.id).join(',');
   const [data, setData] = useState(null); // { figures, closings }
   const [failed, setFailed] = useState(false);
@@ -62,7 +62,15 @@ function ShopsPage({ onOpen }) {
     setSpaceId(id);
   };
 
-  // Total de tous les commerces, par devise
+  const newActivity = async () => {
+    const name = window.prompt(t("Nom de la nouvelle activité (ex. Boulangerie Centre)"));
+    if (!name || !name.trim()) return;
+    setPendingTab('patron');
+    const { error } = await createSpace(name, { activity: true });
+    if (error) { setPendingTab(null); window.alert(t("Impossible de créer l'activité.")); }
+  };
+
+  // Total de toutes les activités, par devise
   const totals = {};
   if (data) {
     Object.values(data.figures).forEach((byCode) => Object.entries(byCode).forEach(([code, v]) => {
@@ -74,18 +82,22 @@ function ShopsPage({ onOpen }) {
 
   return (
     <>
-      {failed && <p className="form-error">{t('Impossible de charger les commerces. Réessayez dans un instant.')}</p>}
+      {failed && <p className="form-error">{t('Impossible de charger les activités. Réessayez dans un instant.')}</p>}
 
       {shops.length === 0 ? (
         <section className="summary">
-          <h2>{t('Mes commerces')}</h2>
-          <p className="hint">{t("Aucun commerce pour l'instant. Créez un espace (menu en haut) pour chaque commerce : il apparaîtra ici avec ses ventes du jour.")}</p>
+          <h2>{t('Mes activités')}</h2>
+          <p className="hint">{t("Aucune activité pour l'instant. Créez une activité pour chaque commerce : elle apparaîtra ici avec ses ventes du jour. Votre espace perso et la CESAM ne sont jamais comptés.")}</p>
+          <button type="button" className="group-new" onClick={newActivity}>＋ {t('Nouvelle activité')}</button>
         </section>
       ) : (
         <>
+          <PatronDashboard shops={shops} title={t('Toutes les activités')} />
+
+          <h2 className="section-title">{t('Mes activités — aujourd’hui')}</h2>
           {shops.length > 1 && Object.keys(totals).length > 0 && (
             <section className="summary shops-total">
-              <h2>{t('Tous les commerces — aujourd’hui')}</h2>
+              <h2>{t('Toutes les activités — aujourd’hui')}</h2>
               {Object.entries(totals).map(([code, v]) => (
                 <p key={code} className="shops-total-line">
                   <span>{t('Ventes')} <strong className="balance-income-text">{money(round2(v.sales), code)}</strong></span>
@@ -122,6 +134,7 @@ function ShopsPage({ onOpen }) {
                     </>
                   )}
                   <div className="shop-actions">
+                    <button type="button" className="shop-open" onClick={() => open(s.id, 'patron')}>🏪 {t("Ouvrir l'activité")}</button>
                     <button type="button" onClick={() => open(s.id, 'live')}>🛒 {t('Ventes en direct')}</button>
                     <button type="button" onClick={() => open(s.id, 'cash')}>🧾 {t('Caisse du jour')}</button>
                   </div>
@@ -129,10 +142,11 @@ function ShopsPage({ onOpen }) {
               );
             })}
           </ul>
+          <button type="button" className="group-new" onClick={newActivity}>＋ {t('Nouvelle activité')}</button>
         </>
       )}
     </>
   );
 }
 
-export default ShopsPage;
+export default GroupHome;
