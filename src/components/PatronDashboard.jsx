@@ -1,0 +1,203 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { useLanguage } from '../hooks/useLanguage';
+import { getCurrencyByCode } from '../data/currencies';
+import { formatAmount, getTodayISO } from '../utils/formatters';
+import { spaceLabel } from '../utils/spaces';
+import { addDays, computeStats, periodRange } from '../utils/patronStats';
+import { t } from '../i18n';
+
+const PERIODS = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['month', 'Ce mois']];
+
+/** Lit toutes les lignes (la base rend 1000 lignes au maximum par requête). */
+async function fetchAll(build) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+/**
+ * Tableau de bord du patron : bénéfice, produits les plus vendus, jours forts, fournisseurs,
+ * comparaison des commerces et alertes. Toujours par devise (jamais de mélange).
+ */
+function PatronDashboard({ shops }) {
+  const { locale } = useLanguage();
+  const [period, setPeriod] = useState('7d');
+  const [currency, setCurrency] = useState(null);
+  const [raw, setRaw] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const ids = shops.map((s) => s.id).join(',');
+  const today = getTodayISO();
+  const range = periodRange(period, today);
+  const fetchStart = [range.prevStart, addDays(today, -14)].sort()[0];
+
+  useEffect(() => {
+    let off = false;
+    const list = ids.split(',');
+    const run = async () => {
+      try {
+        const [accounts, incomes, expenses, suppliers, closings] = await Promise.all([
+          fetchAll(() => supabase.from('accounts').select('id, currency').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, quantity, product_id').in('space_id', list).eq('category', 'ventes').gte('date', fetchStart).order('id')),
+          fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, status, supplier_id').in('space_id', list).neq('status', 'planned').gte('date', fetchStart).order('id')),
+          fetchAll(() => supabase.from('suppliers').select('id, name').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('cash_closings').select('id, space_id, account_id, date, expected, counted').in('space_id', list).gte('date', fetchStart).order('id')),
+        ]);
+        if (off) return;
+        const currencyOf = Object.fromEntries(accounts.map((a) => [a.id, a.currency || 'MAD']));
+        setRaw({ incomes, expenses, suppliers, currencyOf, closings: closings.map((c) => ({ ...c, currency: currencyOf[c.account_id] || 'MAD' })) });
+        setFailed(false);
+      } catch {
+        if (!off) setFailed(true);
+      }
+    };
+    run();
+    const timer = setInterval(run, 60000);
+    return () => { off = true; clearInterval(timer); };
+  }, [ids, fetchStart]);
+
+  if (failed) return <p className="form-error">{t('Impossible de charger le tableau de bord. Réessayez dans un instant.')}</p>;
+  if (!raw) return <p className="hint">…</p>;
+
+  // Devises présentes sur la période ; la plus vendue est affichée par défaut
+  const totalsByCode = {};
+  raw.incomes.filter((r) => r.date >= range.start && r.date <= range.end).forEach((r) => {
+    const code = raw.currencyOf[r.account_id] || 'MAD';
+    totalsByCode[code] = (totalsByCode[code] || 0) + Number(r.amount);
+  });
+  raw.expenses.filter((r) => r.date >= range.start && r.date <= range.end).forEach((r) => {
+    const code = raw.currencyOf[r.account_id] || 'MAD';
+    totalsByCode[code] ??= 0;
+  });
+  const codes = Object.keys(totalsByCode).sort((a, b) => totalsByCode[b] - totalsByCode[a]);
+  const active = codes.includes(currency) ? currency : codes[0];
+
+  const names = shops.map((s) => ({ id: s.id, name: spaceLabel(s) }));
+  const stats = active
+    ? computeStats({ ...raw, shops: names, currency: active, range, today })
+    : null;
+  const cur = active ? getCurrencyByCode(active) : null;
+  const money = (n) => formatAmount(n, cur);
+  const dayName = (i) => new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }); // 1 janv. 2023 = dimanche
+  const maxDay = stats ? Math.max(...stats.weekday, 1) : 1;
+  const maxShop = stats ? Math.max(...stats.perShop.map((s) => s.sales), 1) : 1;
+  const maxSup = stats && stats.topSuppliers.length ? stats.topSuppliers[0].amount : 1;
+  const maxProd = stats && stats.topProducts.length ? stats.topProducts[0].amount : 1;
+
+  return (
+    <section className="pd">
+      <h2>{t('Tableau de bord du patron')}</h2>
+      <div className="segmented segmented-small" role="group" aria-label={t('Période')}>
+        {PERIODS.map(([id, label]) => (
+          <button key={id} type="button" className={period === id ? 'on' : ''} onClick={() => setPeriod(id)}>{t(label)}</button>
+        ))}
+      </div>
+      {codes.length > 1 && (
+        <div className="segmented segmented-small" role="group" aria-label={t('Devise')}>
+          {codes.map((c) => <button key={c} type="button" className={active === c ? 'on' : ''} onClick={() => setCurrency(c)}>{c}</button>)}
+        </div>
+      )}
+
+      {!stats ? (
+        <p className="hint">{t('Aucune vente ni dépense sur cette période.')}</p>
+      ) : (
+        <>
+          <div className="pd-kpis">
+            <div className="pd-kpi">
+              <span>{t('Ventes')}</span>
+              <strong className="balance-income-text">{money(stats.sales)}</strong>
+              {stats.delta !== null && period !== 'today' && (
+                <small className={stats.delta >= 0 ? 'balance-income-text' : 'shop-gap-neg'}>{stats.delta >= 0 ? '▲ +' : '▼ '}{stats.delta} % {t('par rapport à avant')}</small>
+              )}
+              {stats.delta !== null && period === 'today' && (
+                <small className={stats.delta >= 0 ? 'balance-income-text' : 'shop-gap-neg'}>{stats.delta >= 0 ? '▲ +' : '▼ '}{stats.delta} % {t('par rapport à hier')}</small>
+              )}
+            </div>
+            <div className="pd-kpi"><span>{t('Dépenses')}</span><strong>{money(stats.spent)}</strong></div>
+            <div className="pd-kpi"><span>{t('Il reste')}</span><strong className={stats.profit >= 0 ? 'balance-income-text' : 'shop-gap-neg'}>{money(stats.profit)}</strong></div>
+          </div>
+
+          {stats.alerts.length > 0 && (
+            <div className="pd-block pd-alerts">
+              <h3>⚠️ {t('Alertes')}</h3>
+              <ul>
+                {stats.alerts.map((a, i) => (
+                  <li key={i}>
+                    {a.type === 'gap' && t('{shop} : {count} écart(s) de caisse sur la période ({amount})', { shop: a.shop, count: a.count, amount: `${a.total > 0 ? '+' : ''}${money(a.total)}` })}
+                    {a.type === 'quiet' && t('{shop} : aucune vente depuis {days} jours', { shop: a.shop, days: a.days })}
+                    {a.type === 'big' && t('{shop} : dépense inhabituelle « {label} » ({amount})', { shop: a.shop, label: a.label, amount: money(a.amount) })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {stats.topProducts.length > 0 && (
+            <div className="pd-block">
+              <h3>🥖 {t('Produits les plus vendus')}</h3>
+              <ul className="pd-bars">
+                {stats.topProducts.map((p) => (
+                  <li key={p.name}>
+                    <span className="pd-bar-label">{p.name} <small>×{p.qty}</small></span>
+                    <span className="pd-bar"><i style={{ width: `${Math.max(4, (p.amount / maxProd) * 100)}%` }} /></span>
+                    <strong>{money(p.amount)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {period !== 'today' && stats.sales > 0 && (
+            <div className="pd-block">
+              <h3>📅 {t('Jours forts')}</h3>
+              <ul className="pd-days">
+                {[1, 2, 3, 4, 5, 6, 0].map((i) => (
+                  <li key={i}>
+                    <span className="pd-day-bar"><i style={{ height: `${Math.max(3, (stats.weekday[i] / maxDay) * 100)}%` }} /></span>
+                    <small>{dayName(i)}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {stats.topSuppliers.length > 0 && (
+            <div className="pd-block">
+              <h3>🏭 {t('Fournisseurs les plus payés')}</h3>
+              <ul className="pd-bars">
+                {stats.topSuppliers.map((s) => (
+                  <li key={s.name}>
+                    <span className="pd-bar-label">{s.name}</span>
+                    <span className="pd-bar"><i style={{ width: `${Math.max(4, (s.amount / maxSup) * 100)}%` }} /></span>
+                    <strong>{money(s.amount)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {stats.perShop.length > 1 && (
+            <div className="pd-block">
+              <h3>🏪 {t('Comparaison des commerces')}</h3>
+              <ul className="pd-bars">
+                {stats.perShop.map((s) => (
+                  <li key={s.id}>
+                    <span className="pd-bar-label">{s.name}</span>
+                    <span className="pd-bar"><i style={{ width: `${Math.max(2, (s.sales / maxShop) * 100)}%` }} /></span>
+                    <strong>{money(s.sales)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default PatronDashboard;

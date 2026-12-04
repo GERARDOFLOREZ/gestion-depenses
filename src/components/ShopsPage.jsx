@@ -4,6 +4,7 @@ import { useSpace } from '../hooks/useSpace';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
+import PatronDashboard from './PatronDashboard';
 import { setPendingTab } from '../utils/pendingTab';
 import { t } from '../i18n';
 
@@ -83,6 +84,9 @@ function ShopsPage({ onOpen }) {
         </section>
       ) : (
         <>
+          <PatronDashboard shops={shops} />
+
+          <h2 className="section-title">{t('Mes commerces — aujourd’hui')}</h2>
           {shops.length > 1 && Object.keys(totals).length > 0 && (
             <section className="summary shops-total">
               <h2>{t('Tous les commerces — aujourd’hui')}</h2>
