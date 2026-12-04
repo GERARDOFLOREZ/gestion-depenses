@@ -38,6 +38,7 @@ import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
 import { takePendingTab } from './utils/pendingTab';
+import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
 import ShopsPage from './components/ShopsPage';
 import LiveSalesPage from './components/LiveSalesPage';
@@ -155,7 +156,7 @@ function Shell({
   const current = getMenuItem(activeTab);
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
-  const { spaces, currentSpace, canWrite, business, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
+  const { spaces, currentSpace, canWrite, isOwner, business, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
   const totals = useViewTotals();
   useLanguage();
 
@@ -181,8 +182,9 @@ function Shell({
           visible: showBusinessSwitch,
           entitled,
           on: business,
+          owner: isOwner,
           onToggle: () => (entitled
-            ? (business && ['cash', 'live', 'shops', 'suppliers'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
+            ? (business && ['cash', 'live', 'shops', 'suppliers', 'history'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
         }}
       />
@@ -269,6 +271,8 @@ function Shell({
         {activeTab === 'live' && business && <section className="tab-panel"><LiveSalesPage /></section>}
 
         {activeTab === 'suppliers' && business && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
+
+        {activeTab === 'history' && business && <section className="tab-panel"><HistoryPage /></section>}
 
         {activeTab === 'cash' && business && <section className="tab-panel"><CashDayPage /></section>}
 
