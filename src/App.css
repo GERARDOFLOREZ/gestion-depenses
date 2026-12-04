@@ -1796,3 +1796,23 @@ body { color: var(--text); }
 .pd .segmented { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .pd .segmented button { width: auto; border: none; background: transparent; color: var(--muted); box-shadow: none; padding: 0.5rem 0.4rem; font-family: inherit; font-size: 0.88rem; font-weight: 700; border-radius: 10px; cursor: pointer; }
 .pd .segmented button.on { background: var(--card); color: var(--green-700); box-shadow: var(--shadow); }
+
+/* ---------- Mode entreprise : bandeau + vue « toutes les activités » ---------- */
+.mode-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin: 0 0 1rem; padding: 0.7rem 1rem; border-radius: var(--radius); background: var(--green-900); color: #fff; box-shadow: var(--shadow); border-inline-start: 6px solid #f5b800; }
+.mode-banner-text { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.mode-banner-sub { font-size: 0.8rem; opacity: 0.8; }
+.app .mode-banner .mode-banner-back { flex: none; width: auto; background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.app .mode-banner .mode-banner-back:hover { background: rgba(255, 255, 255, 0.28); }
+.app .group-new { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; background: var(--green-600, #16a34a); color: #fff; border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); }
+.app .group-new:disabled { opacity: 0.5; cursor: not-allowed; }
+.app .group-cancel, .app .group-link { width: auto; background: none; border: 0; color: var(--green-900); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0.3rem 0.4rem; }
+.group-add { margin: 0.8rem 0; }
+.group-choose { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.group-choose label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; font-weight: 700; flex: 1 1 12rem; min-width: 0; }
+.group-block { margin-top: 0.8rem; }
+.group-rows { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.group-rows li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.group-row-main { display: flex; flex-direction: column; min-width: 0; }
+.group-row-main small { color: var(--muted); }
+.shop-actions { flex-wrap: wrap; }
+.app .shop-actions .shop-open { flex: 1 1 100%; }

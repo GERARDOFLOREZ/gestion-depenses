@@ -3,7 +3,6 @@ export const MENU_GROUPS = [
     title: 'Aperçu',
     items: [
       { id: 'dashboard', icon: '📊', label: 'Tableau de bord' },
-      { id: 'shops', icon: '🏪', label: 'Mes commerces', business: true },
     ],
   },
   {
@@ -11,10 +10,6 @@ export const MENU_GROUPS = [
     items: [
       { id: 'expenses', icon: '💸', label: 'Dépenses' },
       { id: 'incomes', icon: '💵', label: 'Revenus' },
-      { id: 'live', icon: '🛒', label: 'Ventes en direct', business: true },
-      { id: 'cash', icon: '🧾', label: 'Caisse du jour', business: true },
-      { id: 'suppliers', icon: '🏭', label: 'Fournisseurs', business: true },
-      { id: 'history', icon: '🕘', label: 'Historique', business: true, owner: true },
       { id: 'recurring', icon: '🔁', label: 'Récurrents' },
     ],
   },
@@ -33,5 +28,61 @@ export const MENU_GROUPS = [
   },
 ];
 
-export const getMenuItem = (id) =>
-  MENU_GROUPS.flatMap((g) => g.items).find((i) => i.id === id);
+/**
+ * Mode entreprise : deux menus à part.
+ *  • BUSINESS_GROUP_MENU : le patron n'a ouvert aucune activité (vue de toutes ses activités, en lecture).
+ *  • BUSINESS_ACTIVITY_MENU : une activité est ouverte ; chaque page ne montre que ses données.
+ */
+export const BUSINESS_GROUP_MENU = [
+  { title: 'Pilotage', items: [{ id: 'g-home', icon: '📈', label: 'Tableau de bord' }] },
+  {
+    title: 'Toutes les activités',
+    items: [
+      { id: 'g-incomes', icon: '💵', label: 'Revenus' },
+      { id: 'g-expenses', icon: '💸', label: 'Dépenses' },
+      { id: 'g-accounts', icon: '🏦', label: 'Comptes' },
+    ],
+  },
+];
+
+export const BUSINESS_ACTIVITY_MENU = [
+  { title: 'Pilotage', items: [{ id: 'patron', icon: '📈', label: 'Tableau de bord' }] },
+  {
+    title: 'Ventes',
+    items: [
+      { id: 'live', icon: '🛒', label: 'Ventes en direct' },
+      { id: 'cash', icon: '🧾', label: 'Caisse du jour' },
+      { id: 'incomes', icon: '💵', label: 'Revenus' },
+    ],
+  },
+  {
+    title: 'Achats',
+    items: [
+      { id: 'suppliers', icon: '🏭', label: 'Fournisseurs' },
+      { id: 'expenses', icon: '💸', label: 'Dépenses' },
+      { id: 'recurring', icon: '🔁', label: 'Récurrents' },
+    ],
+  },
+  {
+    title: 'Finances',
+    items: [
+      { id: 'dashboard', icon: '📊', label: 'Soldes et graphiques' },
+      { id: 'accounts', icon: '🏦', label: 'Comptes' },
+      { id: 'budgets', icon: '🎯', label: 'Budgets' },
+      { id: 'debts', icon: '🤝', label: 'Dettes' },
+      { id: 'goals', icon: '🐖', label: 'Réserves' },
+    ],
+  },
+  {
+    title: 'Contrôle',
+    items: [
+      { id: 'history', icon: '🕘', label: 'Historique', owner: true },
+      { id: 'categories', icon: '🏷️', label: 'Catégories' },
+    ],
+  },
+];
+
+/** Menu à afficher selon le mode : 'normal' | 'group' | 'activity'. */
+export const menuFor = (scope) => (scope === 'group' ? BUSINESS_GROUP_MENU : scope === 'activity' ? BUSINESS_ACTIVITY_MENU : MENU_GROUPS);
+export const homeTabFor = (scope) => (scope === 'group' ? 'g-home' : scope === 'activity' ? 'patron' : 'dashboard');
+export const getMenuItem = (id, scope = 'normal') => menuFor(scope).flatMap((g) => g.items).find((i) => i.id === id);

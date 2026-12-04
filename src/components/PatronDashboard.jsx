@@ -5,28 +5,18 @@ import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
 import { addDays, computeStats, periodRange } from '../utils/patronStats';
+import { fetchAll } from '../utils/fetchAll';
 import { t } from '../i18n';
 
 const PERIODS = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['month', 'Ce mois']];
-
-/** Lit toutes les lignes (la base rend 1000 lignes au maximum par requête). */
-async function fetchAll(build) {
-  const out = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await build().range(from, from + 999);
-    if (error) throw error;
-    out.push(...data);
-    if (data.length < 1000) return out;
-  }
-}
 
 /**
  * Tableau de bord du patron : bénéfice, produits les plus vendus, jours forts, fournisseurs,
  * comparaison des commerces et alertes. Toujours par devise (jamais de mélange).
  */
-function PatronDashboard({ shops }) {
+function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
   const { locale } = useLanguage();
-  const [period, setPeriod] = useState('7d');
+  const [period, setPeriod] = useState(defaultPeriod);
   const [currency, setCurrency] = useState(null);
   const [raw, setRaw] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -90,7 +80,7 @@ function PatronDashboard({ shops }) {
 
   return (
     <section className="pd">
-      <h2>{t('Tableau de bord du patron')}</h2>
+      <h2>{title || t('Tableau de bord du patron')}</h2>
       <div className="segmented segmented-small" role="group" aria-label={t('Période')}>
         {PERIODS.map(([id, label]) => (
           <button key={id} type="button" className={period === id ? 'on' : ''} onClick={() => setPeriod(id)}>{t(label)}</button>

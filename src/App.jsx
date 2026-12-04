@@ -9,7 +9,7 @@ import { formatAmount, formatMonthLabel } from './utils/formatters';
 import AuthForm from './components/AuthForm';
 import ResetPasswordForm from './components/ResetPasswordForm';
 import NavTabs from './components/NavTabs';
-import { getMenuItem } from './data/menu';
+import { getMenuItem, menuFor, homeTabFor } from './data/menu';
 import ViewBar from './components/ViewBar';
 import ExpenseForm from './components/ExpenseForm';
 import ExpenseFilters from './components/ExpenseFilters';
@@ -40,7 +40,10 @@ import CashDayPage from './components/CashDayPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
-import ShopsPage from './components/ShopsPage';
+import GroupHome from './components/GroupHome';
+import GroupLists from './components/GroupLists';
+import PatronDashboard from './components/PatronDashboard';
+import ModeBanner from './components/ModeBanner';
 import LiveSalesPage from './components/LiveSalesPage';
 import LegalPage from './components/LegalPage';
 import { hasDoneTour, hasSeenTour, markTourDone, markTourSeen } from './utils/tour';
@@ -76,7 +79,9 @@ function Dashboard({ onSeeBudgets, onSeePlanned, onSeeCash }) {
 function App() {
   const { user, loading, signOut, recovering } = useAuth();
   useLanguage(); // se réabonne : tout l'arbre se réaffiche quand la langue change
-  const [activeTab, setActiveTab] = useState(() => takePendingTab() || 'dashboard');
+  const { business: bizOn, inActivity: inAct } = useSpace();
+  const startScope = bizOn ? (inAct ? 'activity' : 'group') : 'normal';
+  const [activeTab, setActiveTab] = useState(() => takePendingTab() || homeTabFor(startScope));
   const [editingExpense, setEditingExpense] = useState(null);
   const [editingIncome, setEditingIncome] = useState(null);
   const [legalDoc, setLegalDoc] = useState(null); // 'terms' | 'privacy' | null
@@ -153,10 +158,16 @@ function Shell({
     setTimeout(() => document.getElementById('label')?.focus(), 150);
   }, [setActiveTab]);
 
-  const current = getMenuItem(activeTab);
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
-  const { spaces, currentSpace, canWrite, isOwner, business, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
+  const { spaces, currentSpace, canWrite, isOwner, business, inActivity, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
+  const scope = business ? (inActivity ? 'activity' : 'group') : 'normal';
+  const groupView = scope === 'group';
+  const current = getMenuItem(activeTab, scope);
+  // Si la page ouverte n'existe pas dans ce menu (on change de mode ou d'activité), retour à l'accueil du menu.
+  useEffect(() => {
+    if (!getMenuItem(activeTab, scope)) setActiveTab(homeTabFor(scope));
+  }, [activeTab, scope, setActiveTab]);
   const totals = useViewTotals();
   useLanguage();
 
@@ -171,6 +182,7 @@ function Shell({
   return (
     <div className={`app-layout${tourOpen ? ' tour-open' : ''}`}>
       <NavTabs
+        groups={menuFor(scope)}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         open={menuOpen}
@@ -184,7 +196,7 @@ function Shell({
           on: business,
           owner: isOwner,
           onToggle: () => (entitled
-            ? (business && ['cash', 'live', 'shops', 'suppliers', 'history'].includes(activeTab) && setActiveTab('dashboard'), setBusinessMode(!business))
+            ? setBusinessMode(!business)
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
         }}
       />
@@ -199,17 +211,17 @@ function Shell({
           </button>
           <div className="header-title">
             <h1>💰 {t('Gestion des finances')}</h1>
-            <p className="header-scope">{scopeLabel}</p>
+            {!groupView && <p className="header-scope">{scopeLabel}</p>}
           </div>
           <div className="header-actions">
-            <SpaceSwitcher />
+            {!groupView && (!business || inActivity) && <SpaceSwitcher />}
             <LanguageSelector className="header-lang" />
             <button type="button" className="logout-btn" onClick={signOut}>
               {t('Déconnexion')}
             </button>
           </div>
         </div>
-        <div className="balance-summary">
+        {!groupView && <div className="balance-summary">
           <div className="balance-item balance-income">
             <span className="balance-label">{t('Revenus')}</span>
             {totals.map((tot) => (
@@ -235,8 +247,10 @@ function Shell({
               </span>
             )}
           </div>
-        </div>
+        </div>}
       </header>
+
+      {business && <ModeBanner />}
 
       <h2 className="page-title">
         {current?.icon} {current && t(current.label)}
@@ -266,15 +280,19 @@ function Shell({
           </section>
         )}
 
-        {activeTab === 'shops' && business && <section className="tab-panel"><ShopsPage onOpen={setActiveTab} /></section>}
+        {activeTab === 'g-home' && groupView && <section className="tab-panel"><GroupHome onOpen={setActiveTab} /></section>}
+        {activeTab === 'g-incomes' && groupView && <section className="tab-panel"><GroupLists kind="incomes" /></section>}
+        {activeTab === 'g-expenses' && groupView && <section className="tab-panel"><GroupLists kind="expenses" /></section>}
+        {activeTab === 'g-accounts' && groupView && <section className="tab-panel"><GroupLists kind="accounts" /></section>}
+        {activeTab === 'patron' && inActivity && <section className="tab-panel"><PatronDashboard shops={[currentSpace]} defaultPeriod="today" title={t("Tableau de bord de l'activité")} /></section>}
 
-        {activeTab === 'live' && business && <section className="tab-panel"><LiveSalesPage /></section>}
+        {activeTab === 'live' && inActivity && <section className="tab-panel"><LiveSalesPage /></section>}
 
-        {activeTab === 'suppliers' && business && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
+        {activeTab === 'suppliers' && inActivity && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
 
-        {activeTab === 'history' && business && <section className="tab-panel"><HistoryPage /></section>}
+        {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
-        {activeTab === 'cash' && business && <section className="tab-panel"><CashDayPage /></section>}
+        {activeTab === 'cash' && inActivity && <section className="tab-panel"><CashDayPage /></section>}
 
         {activeTab === 'accounts' && (
           <section className="tab-panel"><AccountsPage /></section>

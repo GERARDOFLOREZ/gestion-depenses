@@ -22,10 +22,10 @@ function SpaceSwitcher({ className = '' }) {
     const value = e.target.value;
 
     if (value === NEW_SPACE) {
-      const name = window.prompt(t('Nom du nouvel espace'));
+      const name = window.prompt(business ? t('Nom de la nouvelle activité (ex. Boulangerie Centre)') : t('Nom du nouvel espace'));
       if (!name || !name.trim()) return;
-      const { error } = await createSpace(name);
-      if (error) window.alert(t("Impossible de créer l'espace."));
+      const { error } = await createSpace(name, { activity: business });
+      if (error) window.alert(business ? t("Impossible de créer l'activité.") : t("Impossible de créer l'espace."));
       return;
     }
 
@@ -69,10 +69,10 @@ function SpaceSwitcher({ className = '' }) {
     <label className={`lang-select space-select ${className}`}>
       <span aria-hidden="true">🗂️</span>
       <select value={spaceId} onChange={handleChange} aria-label={t('Espace')}>
-        {spaces.map((s) => (
+        {(business ? spaces.filter((s) => s.is_activity) : spaces).map((s) => (
           <option key={s.id} value={s.id}>{spaceLabel(s)}</option>
         ))}
-        <option value={NEW_SPACE}>＋ {t('Créer un espace')}</option>
+        <option value={NEW_SPACE}>＋ {business ? t('Créer une activité') : t('Créer un espace')}</option>
         {isCustom && business && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
         {isShared && <option value={LEAVE_SPACE}>↩ {t('Quitter cet espace')}</option>}
         {isCustom && <option value={RENAME_SPACE}>✎ {t('Renommer cet espace')}</option>}
