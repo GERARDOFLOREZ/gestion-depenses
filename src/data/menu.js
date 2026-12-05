@@ -71,7 +71,8 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'accounts', icon: '🏦', label: 'Comptes' },
       { id: 'budgets', icon: '🎯', label: 'Budgets' },
       { id: 'debts', icon: '🤝', label: 'À encaisser / à payer' },
-      { id: 'goals', icon: '🐖', label: 'Réserves' },
+      { id: 'reserves', icon: '🏛️', label: 'Réserves et amortissements' },
+      { id: 'goals', icon: '🐖', label: 'Fonds de côté' },
     ],
   },
   {

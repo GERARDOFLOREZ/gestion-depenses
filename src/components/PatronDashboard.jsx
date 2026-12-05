@@ -7,6 +7,7 @@ import { spaceLabel } from '../utils/spaces';
 import { addDays, computeStats, periodRange, rowCode } from '../utils/patronStats';
 import { fetchAll } from '../utils/fetchAll';
 import { computeBalances, availableByCurrency, debtSummary } from '../utils/balances';
+import { fundAuto } from '../utils/reserves';
 import { t } from '../i18n';
 
 const PERIODS = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['month', 'Ce mois']];
@@ -59,7 +60,7 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
     const list = ids.split(',');
     const run = async () => {
       try {
-        const [accounts, inc, exp, tr, pay, debts, inst] = await Promise.all([
+        const [accounts, inc, exp, tr, pay, debts, inst, goals, rules] = await Promise.all([
           fetchAll(() => supabase.from('accounts').select('id, space_id, type, currency, initial_balance').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
@@ -67,10 +68,25 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
           fetchAll(() => supabase.from('debt_payments').select('id, account_id, direction, amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('debts').select('id, space_id, person, direction, amount, paid_amount, currency, due_date').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('debt_installments').select('id, debt_id, amount, due_date').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('goals').select('id, space_id, currency, saved_amount').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('fund_rules').select('id, goal_id, percent, start_date').in('space_id', list).order('id')),
         ]);
         if (off) return;
         const bal = computeBalances({ accounts, incomes: inc, expenses: exp.filter((r) => r.status !== 'planned'), transfers: tr, payments: pay });
-        setMoney({ available: availableByCurrency(accounts, bal), ...debtSummary(debts, getTodayISO(), inst) });
+        const available = availableByCurrency(accounts, bal);
+        // Fonds de côté : montant mis de côté à la main + règle automatique (X % des ventes), par devise
+        let funds = {};
+        if (goals.length) {
+          const minStart = rules.reduce((m, r) => (!m || r.start_date < m ? r.start_date : m), '');
+          const salesRows = minStart ? await fetchAll(() => supabase.from('incomes').select('id, account_id, amount, date, on_credit, credit_currency').in('space_id', list).eq('category', 'ventes').gte('date', minStart).order('id')) : [];
+          const curOf = Object.fromEntries(accounts.map((a) => [a.id, a.currency || 'MAD']));
+          goals.forEach((g) => {
+            const rule = rules.find((r) => r.goal_id === g.id);
+            funds[g.currency] = (funds[g.currency] || 0) + Number(g.saved_amount) + fundAuto(rule, g, salesRows, (r) => rowCode(r, curOf));
+          });
+        }
+        if (off) return;
+        setMoney({ available, funds, ...debtSummary(debts, getTodayISO(), inst) });
       } catch {
         if (!off) setMoney(null);
       }
@@ -143,7 +159,7 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
 
           {money_ && active && (
             <div className="pd-kpis pd-kpis-money">
-              <div className="pd-kpi"><span>{t('Disponible')}</span><strong>{money(money_.available[active] || 0)}</strong></div>
+              <div className="pd-kpi"><span>{t('Disponible')}</span><strong>{money(money_.available[active] || 0)}</strong>{(money_.funds?.[active] || 0) > 0 && <small>{t('Libre après fonds de côté : {amount}', { amount: money((money_.available[active] || 0) - money_.funds[active]) })}</small>}</div>
               <div className="pd-kpi"><span>{t('À encaisser')}</span><strong className="balance-income-text">{money(money_.toCollect[active] || 0)}</strong></div>
               <div className="pd-kpi"><span>{t('À payer')}</span><strong className={money_.toPay[active] ? 'shop-gap-neg' : ''}>{money(money_.toPay[active] || 0)}</strong></div>
             </div>

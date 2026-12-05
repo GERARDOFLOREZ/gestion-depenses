@@ -26,6 +26,7 @@ import { useBudgetToasts } from './hooks/useBudgetAlerts';
 import AccountBalances from './components/AccountBalances';
 import AccountsPage from './components/AccountsPage';
 import GoalsPage from './components/GoalsPage';
+import ReservesPage from './components/ReservesPage';
 import RecurringPage from './components/RecurringPage';
 import DebtsPage from './components/DebtsPage';
 import CategoriesPage from './components/CategoriesPage';
@@ -307,6 +308,7 @@ function Shell({
           </section>
         )}
 
+        {activeTab === 'reserves' && inActivity && <section className="tab-panel"><ReservesPage /></section>}
         {activeTab === 'goals' && <section className="tab-panel"><GoalsPage /></section>}
         {activeTab === 'recurring' && <section className="tab-panel"><RecurringPage /></section>}
         {activeTab === 'debts' && <section className="tab-panel"><DebtsPage /></section>}

@@ -4,7 +4,7 @@ import { useSpace } from './useSpace';
 import { useLanguage } from './useLanguage';
 import { t } from '../i18n';
 import { CATEGORIES, getCategoryById } from '../data/categories';
-import { INCOME_CATEGORIES, SALES_CATEGORY, getIncomeCategoryById } from '../data/incomeCategories';
+import { INCOME_CATEGORIES, SALES_CATEGORY, BUSINESS_INCOME_CATEGORIES, CLIENT_REFUND_CATEGORY, getIncomeCategoryById } from '../data/incomeCategories';
 
 const translateLabel = (c) => ({ ...c, label: t(c.label) });
 
@@ -25,10 +25,10 @@ export function useCategories() {
 
     // « Autre » reste toujours en dernière position, même avec des catégories personnalisées.
     const autreLast = (list) => [...list.filter((c) => c.id !== 'autre'), ...list.filter((c) => c.id === 'autre')];
-    const expenseCategories = autreLast([...CATEGORIES.map(translateLabel), ...custom.filter((c) => c.kind === 'expense')]);
+    const expenseCategories = autreLast([...CATEGORIES.map(translateLabel), ...(business ? [translateLabel(CLIENT_REFUND_CATEGORY)] : []), ...custom.filter((c) => c.kind === 'expense')]);
     const incomeCategories = autreLast([
       ...INCOME_CATEGORIES.map(translateLabel),
-      ...(business ? [translateLabel(SALES_CATEGORY)] : []),
+      ...(business ? [translateLabel(SALES_CATEGORY), ...BUSINESS_INCOME_CATEGORIES.map(translateLabel)] : []),
       ...custom.filter((c) => c.kind === 'income'),
     ]);
 
