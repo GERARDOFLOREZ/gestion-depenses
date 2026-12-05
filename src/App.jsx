@@ -44,6 +44,7 @@ import GroupHome from './components/GroupHome';
 import GroupLists from './components/GroupLists';
 import PatronDashboard from './components/PatronDashboard';
 import ModeBanner from './components/ModeBanner';
+import CustomersPage from './components/CustomersPage';
 import LiveSalesPage from './components/LiveSalesPage';
 import LegalPage from './components/LegalPage';
 import { hasDoneTour, hasSeenTour, markTourDone, markTourSeen } from './utils/tour';
@@ -292,6 +293,7 @@ function Shell({
 
         {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
+        {activeTab === 'customers' && inActivity && <section className="tab-panel"><CustomersPage onDebts={() => setActiveTab('debts')} /></section>}
         {activeTab === 'cash' && inActivity && <section className="tab-panel"><CashDayPage /></section>}
 
         {activeTab === 'accounts' && (

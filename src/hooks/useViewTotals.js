@@ -21,7 +21,7 @@ const nextMonthStart = (month) => {
 export function useViewTotals() {
   const { viewExpenses, allExpenses } = useExpenses();
   const { viewIncomes, allIncomes } = useIncomes();
-  const { accounts, balanceAt, getAccountCurrency } = useAccounts();
+  const { accounts, balanceAt, getAccountCurrency, getRowCurrency } = useAccounts();
   const { currencyCode } = useCurrency();
   const { viewCurrencyCode, month, accountId } = useView();
 
@@ -32,10 +32,10 @@ export function useViewTotals() {
       return map[currency.code];
     };
     viewIncomes.forEach((i) => {
-      bucket(getAccountCurrency(i.account_id)).income += Number(i.amount);
+      bucket(getRowCurrency(i)).income += Number(i.amount);
     });
     viewExpenses.forEach((e) => {
-      bucket(getAccountCurrency(e.account_id)).expense += Number(e.amount);
+      bucket(getRowCurrency(e)).expense += Number(e.amount);
     });
 
     const isAll = month === 'all';
@@ -61,7 +61,7 @@ export function useViewTotals() {
     if (accountId === 'all') {
       const orphans = (list, sign, before, field) =>
         list.forEach((x) => {
-          if (known.has(x.account_id) || (before && x.date >= before)) return;
+          if (x.on_credit || known.has(x.account_id) || (before && x.date >= before)) return; // à crédit : aucun solde touché avant règlement
           bucket(getAccountCurrency(x.account_id))[field] += sign * Number(x.amount);
         });
       orphans(allIncomes || [], 1, closeAt, 'closing');

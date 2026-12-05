@@ -1,21 +1,27 @@
 import { useIncomes } from '../hooks/useIncomes';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
-import { formatAmountOrRange, formatDate } from '../utils/formatters';
+import { formatAmountOrRange, formatAmount, formatDate } from '../utils/formatters';
+import { useCredit } from '../hooks/useCredit';
 import { t } from '../i18n';
 
 function IncomeItem({ income, onEdit }) {
   const { deleteIncome } = useIncomes();
-  const { getAccountCurrency, getAccount } = useAccounts();
+  const { getRowCurrency, getAccount } = useAccounts();
   const { getIncomeCategory } = useCategories();
-  const currency = getAccountCurrency(income.account_id);
+  const credit = useCredit();
+  const st = credit.statusOf(income);
+  const currency = getRowCurrency(income);
   const category = getIncomeCategory(income.category);
   const account = getAccount(income.account_id);
 
-  const handleDelete = () => {
-    if (window.confirm(t('Supprimer le revenu "{label}" ?', { label: income.label }))) {
-      deleteIncome(income.id);
+  const handleDelete = async () => {
+    if (!window.confirm(t('Supprimer le revenu "{label}" ?', { label: income.label }))) return;
+    if (income.on_credit && income.debt_id) {
+      const adj = await credit.adjustDebt(income.debt_id, -Number(income.amount));
+      if (adj.error) return window.alert(adj.error === 'paid' ? t("Cette vente à crédit est déjà en partie encaissée. Annulez d'abord les encaissements dans « Dettes ».") : t('Impossible de mettre la dette à jour.'));
     }
+    deleteIncome(income.id);
   };
 
   return (
@@ -32,6 +38,7 @@ function IncomeItem({ income, onEdit }) {
         <p className="expense-date">
           {formatDate(income.date)}
           {account ? ` · ${account.name}` : ''}
+          {st ? (st.settled ? ` · ✅ ${t('Encaissée')}` : st.left !== null ? ` · 🕒 ${t('Reste à encaisser')} ${formatAmount(st.left, currency)}` : ` · 🕒 ${t('À crédit')}`) : ''}
         </p>
       </div>
 

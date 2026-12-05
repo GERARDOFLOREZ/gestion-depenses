@@ -10,14 +10,14 @@ import { t } from '../i18n';
 
 function ExpenseChart() {
   const { expenses } = useExpenses();
-  const { getAccountCurrency } = useAccounts();
+  const { getRowCurrency } = useAccounts();
   const { viewCurrencyCode, month } = useView();
   const { expenseCategories } = useCategories();
   const currency = getCurrencyByCode(viewCurrencyCode || 'EUR');
 
   const { rows, total } = useMemo(() => {
     const inCurrency = expenses.filter(
-      (e) => getAccountCurrency(e.account_id).code === currency.code
+      (e) => getRowCurrency(e).code === currency.code
     );
     const list = expenseCategories
       .map((cat) => ({

@@ -53,6 +53,7 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'live', icon: '🛒', label: 'Ventes en direct' },
       { id: 'cash', icon: '🧾', label: 'Caisse du jour' },
       { id: 'incomes', icon: '💵', label: 'Revenus' },
+      { id: 'customers', icon: '🧑‍💼', label: 'Clients' },
     ],
   },
   {
@@ -69,7 +70,7 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'dashboard', icon: '📊', label: 'Soldes et graphiques' },
       { id: 'accounts', icon: '🏦', label: 'Comptes' },
       { id: 'budgets', icon: '🎯', label: 'Budgets' },
-      { id: 'debts', icon: '🤝', label: 'Dettes' },
+      { id: 'debts', icon: '🤝', label: 'À encaisser / à payer' },
       { id: 'goals', icon: '🐖', label: 'Réserves' },
     ],
   },

@@ -5,9 +5,11 @@ import { useCurrency } from '../hooks/useCurrency';
 import { CURRENCIES, getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import DbNotice from './DbNotice';
+import { useSpace } from '../hooks/useSpace';
 import { t } from '../i18n';
 
 function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete }) {
+  const { business } = useSpace();
   const [value, setValue] = useState('');
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(getTodayISO());
@@ -36,7 +38,7 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
     <li className={`goal-card ${settled ? 'is-paused' : ''}`}>
       <div className="goal-head">
         <div>
-          <p className="expense-label">{debt.direction === 'owed_to_me' ? '⬅️' : '➡️'} {debt.person}</p>
+          <p className="expense-label">{debt.direction === 'owed_to_me' ? '⬅️' : '➡️'} {debt.person}{business && debt.customer_id ? ' 🧑‍💼' : business && debt.supplier_id ? ' 🏭' : ''}</p>
           <p className="expense-date">
             {debt.due_date ? t('Échéance : {date}', { date: formatDate(debt.due_date) }) : t('Sans échéance')}
             {late ? ` · ⚠️ ${t('en retard')}` : ''}
@@ -80,7 +82,7 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
                 <input type="number" min="0" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} placeholder={`${t('Montant réglé')} (${currency.symbol})`} />
                 <button type="button" className="btn-secondary" onClick={() => setValue(String(left))}>{t('Tout')}</button>
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Date')} />
-                <button type="button" onClick={pay}>{mine ? t('Payer') : t('Recevoir')}</button>
+                <button type="button" onClick={pay}>{mine ? t('Payer') : (business ? t('Encaisser') : t('Recevoir'))}</button>
               </div>
             </>
           )}
@@ -91,6 +93,13 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
 }
 
 function DebtsPage() {
+  const { business } = useSpace();
+  const L = {
+    owed: business ? t('À encaisser (clients)') : t('On me doit'),
+    owe: business ? t('À payer (fournisseurs)') : t('Je dois'),
+    owedSum: (amount) => (business ? t('À encaisser : {amount}', { amount }) : t('On me doit : {amount}', { amount })),
+    oweSum: (amount) => (business ? t('À payer : {amount}', { amount }) : t('Je dois : {amount}', { amount })),
+  };
   const { debts, debtPayments } = useExtras();
   const { accounts, balances } = useAccounts();
   const { currencyCode } = useCurrency();
@@ -139,8 +148,11 @@ function DebtsPage() {
     await debts.update(debt.id, { paid_amount: Math.max(0, Number(debt.paid_amount) - Number(p.amount)) });
   };
 
-  const owedToMe = debts.rows.filter((d) => d.direction === 'owed_to_me');
-  const iOwe = debts.rows.filter((d) => d.direction === 'i_owe');
+  // Les dettes avec échéance la plus proche (ou dépassée) d'abord ; les soldées à la fin
+  const left = (d) => Number(d.amount) - Number(d.paid_amount);
+  const order = (a, b) => (left(a) <= 0) - (left(b) <= 0) || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'));
+  const owedToMe = debts.rows.filter((d) => d.direction === 'owed_to_me').sort(order);
+  const iOwe = debts.rows.filter((d) => d.direction === 'i_owe').sort(order);
 
   return (
     <>
@@ -149,13 +161,13 @@ function DebtsPage() {
 
       {totals.length > 0 && (
         <section className="summary">
-          <h2>{t('Bilan des dettes')}</h2>
+          <h2>{business ? t('Bilan : à encaisser / à payer') : t('Bilan des dettes')}</h2>
           {totals.map(([code, v]) => {
             const cur = getCurrencyByCode(code);
             return (
               <div key={code} className="debt-totals">
-                <span className="balance-income-text">{t('On me doit : {amount}', { amount: formatAmount(v.owed_to_me, cur) })}</span>
-                <span className="balance-expense-text">{t('Je dois : {amount}', { amount: formatAmount(v.i_owe, cur) })}</span>
+                <span className="balance-income-text">{L.owedSum(formatAmount(v.owed_to_me, cur))}</span>
+                <span className="balance-expense-text">{L.oweSum(formatAmount(v.i_owe, cur))}</span>
               </div>
             );
           })}
@@ -163,11 +175,11 @@ function DebtsPage() {
       )}
 
       <form className="expense-form" onSubmit={handleSubmit}>
-        <h2>{t('Nouvelle dette / prêt')}</h2>
+        <h2>{business ? t('Nouvelle créance / dette') : t('Nouvelle dette / prêt')}</h2>
         {error && <p className="form-error">{error}</p>}
         <div className="segmented">
-          <button type="button" className={form.direction === 'owed_to_me' ? 'on' : ''} onClick={() => setForm({ ...form, direction: 'owed_to_me' })}>{t('On me doit')}</button>
-          <button type="button" className={form.direction === 'i_owe' ? 'on' : ''} onClick={() => setForm({ ...form, direction: 'i_owe' })}>{t('Je dois')}</button>
+          <button type="button" className={form.direction === 'owed_to_me' ? 'on' : ''} onClick={() => setForm({ ...form, direction: 'owed_to_me' })}>{L.owed}</button>
+          <button type="button" className={form.direction === 'i_owe' ? 'on' : ''} onClick={() => setForm({ ...form, direction: 'i_owe' })}>{L.owe}</button>
         </div>
         <div className="form-group">
           <label htmlFor="debt-person">{t('Personne')}</label>
@@ -202,7 +214,7 @@ function DebtsPage() {
 
       {owedToMe.length > 0 && (
         <>
-          <h2 className="section-title">{t('On me doit')}</h2>
+          <h2 className="section-title">{L.owed}</h2>
           <ul className="expense-list">
             {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
           </ul>
@@ -210,7 +222,7 @@ function DebtsPage() {
       )}
       {iOwe.length > 0 && (
         <>
-          <h2 className="section-title">{t('Je dois')}</h2>
+          <h2 className="section-title">{L.owe}</h2>
           <ul className="expense-list">
             {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
           </ul>

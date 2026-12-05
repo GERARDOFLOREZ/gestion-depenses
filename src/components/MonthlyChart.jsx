@@ -14,7 +14,7 @@ const MONTHS_SHOWN = 6;
 function MonthlyChart() {
   const { allExpenses } = useExpenses();
   const { allIncomes } = useIncomes();
-  const { getAccountCurrency } = useAccounts();
+  const { getRowCurrency } = useAccounts();
   const { month, accountId, viewCurrencyCode } = useView();
   const { locale } = useLanguage();
 
@@ -23,7 +23,7 @@ function MonthlyChart() {
     const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => shiftMonth(end, i - (MONTHS_SHOWN - 1)));
     const keep = (item) =>
       (accountId === 'all' || item.account_id === accountId) &&
-      getAccountCurrency(item.account_id).code === viewCurrencyCode;
+      getRowCurrency(item).code === viewCurrencyCode;
     return months.map((m) => ({
       name: formatShortMonth(m),
       income: allIncomes.filter((i) => keep(i) && i.date.startsWith(m)).reduce((s, i) => s + Number(i.amount), 0),

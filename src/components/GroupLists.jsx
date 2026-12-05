@@ -4,8 +4,9 @@ import { useSpace } from '../hooks/useSpace';
 import { useLanguage } from '../hooks/useLanguage';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, getTodayISO } from '../utils/formatters';
-import { periodRange } from '../utils/patronStats';
+import { periodRange, rowCode } from '../utils/patronStats';
 import { fetchAll } from '../utils/fetchAll';
+import { computeBalances, availableByCurrency } from '../utils/balances';
 import { setPendingTab } from '../utils/pendingTab';
 import { ACCOUNT_TYPES } from '../hooks/useAccounts';
 import { t } from '../i18n';
@@ -42,14 +43,14 @@ function GroupLists({ kind }) {
         let transfers = [];
         let payments = [];
         if (kind === 'incomes') {
-          rows = await fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, category').in('space_id', list).gte('date', range.start).lte('date', range.end).order('id'));
+          rows = await fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, category, on_credit, credit_currency').in('space_id', list).gte('date', range.start).lte('date', range.end).order('id'));
         } else if (kind === 'expenses') {
-          rows = (await fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, category, status').in('space_id', list).gte('date', range.start).lte('date', range.end).order('id'))).filter((r) => r.status !== 'planned');
+          rows = (await fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, category, status, on_credit, credit_currency').in('space_id', list).gte('date', range.start).lte('date', range.end).order('id'))).filter((r) => r.status !== 'planned');
         } else {
           // Comptes : même calcul que la page Comptes (solde de départ + revenus − dépenses ± virements ± dettes)
           const [inc, exp, tr, pay] = await Promise.all([
             fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
-            fetchAll(() => supabase.from('expenses').select('id, account_id, amount').in('space_id', list).order('id')),
+            fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
             fetchAll(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, to_amount').in('space_id', list).order('id')),
             fetchAll(() => supabase.from('debt_payments').select('id, account_id, direction, amount').in('space_id', list).order('id')),
           ]);
@@ -96,18 +97,8 @@ function GroupLists({ kind }) {
   );
 
   if (kind === 'accounts') {
-    const bal = Object.fromEntries(data.accounts.map((a) => [a.id, Number(a.initial_balance) || 0]));
-    data.rows.inc.forEach((r) => { if (r.account_id in bal) bal[r.account_id] += Number(r.amount); });
-    data.rows.exp.forEach((r) => { if (r.account_id in bal) bal[r.account_id] -= Number(r.amount); });
-    data.transfers.forEach((r) => {
-      if (r.from_account_id in bal) bal[r.from_account_id] -= Number(r.amount);
-      if (r.to_account_id in bal) bal[r.to_account_id] += Number(r.to_amount);
-    });
-    data.payments.forEach((r) => {
-      if (r.account_id in bal) bal[r.account_id] += r.direction === 'owed_to_me' ? Number(r.amount) : -Number(r.amount);
-    });
-    const totals = {};
-    data.accounts.filter((a) => a.type !== 'epargne').forEach((a) => { const c = a.currency || 'MAD'; totals[c] = (totals[c] || 0) + bal[a.id]; });
+    const bal = computeBalances({ accounts: data.accounts, incomes: data.rows.inc, expenses: data.rows.exp.filter((r) => r.status !== 'planned'), transfers: data.transfers, payments: data.payments });
+    const totals = availableByCurrency(data.accounts, bal);
     return (
       <>
         <section className="summary">
@@ -139,7 +130,7 @@ function GroupLists({ kind }) {
   }
 
   const totals = {};
-  data.rows.forEach((r) => { const c = currencyOf[r.account_id] || 'MAD'; totals[c] = (totals[c] || 0) + Number(r.amount); });
+  data.rows.forEach((r) => { const c = rowCode(r, currencyOf); totals[c] = (totals[c] || 0) + Number(r.amount); });
   const rows = [...data.rows].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 300);
   const tab = kind === 'incomes' ? 'incomes' : 'expenses';
   return (
@@ -164,7 +155,7 @@ function GroupLists({ kind }) {
                 <strong>{r.label || r.category}</strong>
                 <small>🏪 {names[r.space_id] || '?'} · {new Date(`${r.date}T00:00:00`).toLocaleDateString(locale)}</small>
               </span>
-              <strong className={kind === 'incomes' ? 'balance-income-text' : ''}>{money(round2(Number(r.amount)), currencyOf[r.account_id] || 'MAD')}</strong>
+              <strong className={kind === 'incomes' ? 'balance-income-text' : ''}>{money(round2(Number(r.amount)), rowCode(r, currencyOf))}</strong>
             </li>
           ))}
         </ul>

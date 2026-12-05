@@ -4,24 +4,30 @@ import { useCategories } from '../hooks/useCategories';
 import { useSpace } from '../hooks/useSpace';
 import { useExtras } from '../hooks/useExtras';
 import { openReceipt } from '../utils/receipts';
-import { formatAmountOrRange, formatDate } from '../utils/formatters';
+import { formatAmountOrRange, formatAmount, formatDate } from '../utils/formatters';
+import { useCredit } from '../hooks/useCredit';
 import { t } from '../i18n';
 
 function ExpenseItem({ expense, onEdit }) {
   const { deleteExpense } = useExpenses();
-  const { getAccountCurrency, getAccount } = useAccounts();
+  const { getRowCurrency, getAccount } = useAccounts();
   const { getExpenseCategory } = useCategories();
   const { business } = useSpace();
   const { suppliers } = useExtras();
   const supplier = business && expense.supplier_id ? suppliers.rows.find((x) => x.id === expense.supplier_id) : null;
-  const currency = getAccountCurrency(expense.account_id);
+  const credit = useCredit();
+  const st = credit.statusOf(expense);
+  const currency = getRowCurrency(expense);
   const category = getExpenseCategory(expense.category);
   const account = getAccount(expense.account_id);
 
-  const handleDelete = () => {
-    if (window.confirm(t('Supprimer la dépense "{label}" ?', { label: expense.label }))) {
-      deleteExpense(expense.id);
+  const handleDelete = async () => {
+    if (!window.confirm(t('Supprimer la dépense "{label}" ?', { label: expense.label }))) return;
+    if (expense.on_credit && expense.debt_id) {
+      const adj = await credit.adjustDebt(expense.debt_id, -Number(expense.amount));
+      if (adj.error) return window.alert(adj.error === 'paid' ? t("Cet achat à crédit est déjà en partie payé. Annulez d'abord les paiements dans « Dettes ».") : t('Impossible de mettre la dette à jour.'));
     }
+    deleteExpense(expense.id);
   };
 
   return (
@@ -39,6 +45,7 @@ function ExpenseItem({ expense, onEdit }) {
           {formatDate(expense.date)}
           {account ? ` · ${account.name}` : ''}
           {supplier ? ` · 🏭 ${supplier.name}` : ''}
+          {st ? (st.settled ? ` · ✅ ${t('Payée')}` : st.left !== null ? ` · 🕒 ${t('Reste à payer')} ${formatAmount(st.left, currency)}` : ` · 🕒 ${t('À crédit')}`) : ''}
         </p>
       </div>
 
