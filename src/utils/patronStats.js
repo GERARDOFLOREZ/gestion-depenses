@@ -30,7 +30,7 @@ const within = (date, a, b) => date >= a && date <= b;
  */
 export function computeStats(d) {
   const { currency, range, today } = d;
-  const cur = (r) => d.currencyOf[r.account_id] || 'MAD';
+  const cur = (r) => (r.on_credit ? r.credit_currency : d.currencyOf[r.account_id] || 'MAD');
   const sales = d.incomes.filter((r) => cur(r) === currency);
   const spend = d.expenses.filter((r) => cur(r) === currency && r.status !== 'planned');
   const inP = (r) => within(r.date, range.start, range.end);
@@ -94,3 +94,6 @@ export function computeStats(d) {
 
   return { sales: salesNow, spent: spentNow, profit: round2(salesNow - spentNow), delta, topProducts, weekday, topSuppliers, perShop, alerts };
 }
+
+/** Devise d'une ligne : celle de son compte ; si elle est à crédit (sans compte), sa propre devise. */
+export const rowCode = (r, currencyOf) => (r.on_credit ? r.credit_currency : currencyOf[r.account_id] || 'MAD');

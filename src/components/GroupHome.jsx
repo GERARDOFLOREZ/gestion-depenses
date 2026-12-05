@@ -6,6 +6,7 @@ import { formatAmount, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
 import PatronDashboard from './PatronDashboard';
 import { setPendingTab } from '../utils/pendingTab';
+import { rowCode } from '../utils/patronStats';
 import { t } from '../i18n';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -35,8 +36,8 @@ function GroupHome({ onOpen }) {
         ? [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]
         : await Promise.all([
           supabase.from('accounts').select('id, currency').in('space_id', list),
-          supabase.from('incomes').select('space_id, account_id, amount').in('space_id', list).eq('category', 'ventes').eq('date', today),
-          supabase.from('expenses').select('space_id, account_id, amount, status').in('space_id', list).eq('date', today),
+          supabase.from('incomes').select('space_id, account_id, amount, on_credit, credit_currency').in('space_id', list).eq('category', 'ventes').eq('date', today),
+          supabase.from('expenses').select('space_id, account_id, amount, status, on_credit, credit_currency').in('space_id', list).eq('date', today),
           supabase.from('cash_closings').select('space_id, account_id, date, expected, counted, created_at').in('space_id', list).order('date', { ascending: false }).order('created_at', { ascending: false }),
         ]);
       if (off) return;
@@ -44,8 +45,8 @@ function GroupHome({ onOpen }) {
       setFailed(false);
       const currencyOf = Object.fromEntries((acc.data || []).map((a) => [a.id, a.currency || 'MAD']));
       const figures = {};
-      (inc.data || []).forEach((r) => add(figures, r.space_id, currencyOf[r.account_id] || 'MAD', 'sales', r.amount));
-      (exp.data || []).filter((r) => r.status !== 'planned').forEach((r) => add(figures, r.space_id, currencyOf[r.account_id] || 'MAD', 'spent', r.amount));
+      (inc.data || []).forEach((r) => add(figures, r.space_id, rowCode(r, currencyOf), 'sales', r.amount));
+      (exp.data || []).filter((r) => r.status !== 'planned').forEach((r) => add(figures, r.space_id, rowCode(r, currencyOf), 'spent', r.amount));
       const closings = {};
       (clo.data || []).forEach((r) => { if (!closings[r.space_id]) closings[r.space_id] = { ...r, currency: currencyOf[r.account_id] || 'MAD' }; });
       setData({ figures, closings });

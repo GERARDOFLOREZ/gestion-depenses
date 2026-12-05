@@ -4,7 +4,10 @@ import { useAccounts } from '../hooks/useAccounts';
 import { useExtras } from '../hooks/useExtras';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatAmount, getTodayISO } from '../utils/formatters';
+import { getCurrencyByCode } from '../data/currencies';
 import { getSpeechRecognition, parseVoiceSale, speechLang } from '../utils/voiceSale';
+import CreditFields from './CreditFields';
+import { useCredit, emptyCredit } from '../hooks/useCredit';
 import { t } from '../i18n';
 
 const SALES = 'ventes';
@@ -19,6 +22,10 @@ function LiveSalesPage() {
   const { accounts, getAccountCurrency } = useAccounts();
   const { products } = useExtras();
   const { incomes, addIncome, deleteIncome } = useContext(IncomeContext);
+  const credit = useCredit();
+  const [creditForm, setCreditForm] = useState({ ...emptyCredit, credit: true });
+  const [creditMain, setCreditMain] = useState(false);
+  const [creditSheet, setCreditSheet] = useState(false);
   const inputRef = useRef(null);
   const [cart, setCart] = useState([]); // [{ product, qty }]
   const [amount, setAmount] = useState('');
@@ -51,8 +58,8 @@ function LiveSalesPage() {
   const totals = {};
   todays.forEach((i) => {
     const acc = accountById(i.account_id);
-    const code = acc?.currency || 'MAD';
-    totals[code] ||= { all: 0, cash: 0, currency: acc ? getAccountCurrency(acc.id) : null };
+    const code = i.on_credit ? i.credit_currency : acc?.currency || 'MAD';
+    totals[code] ||= { all: 0, cash: 0, currency: i.on_credit ? getCurrencyByCode(code) : acc ? getAccountCurrency(acc.id) : null };
     totals[code].all += Number(i.amount);
     if (acc?.type === 'especes') totals[code].cash += Number(i.amount);
   });
@@ -71,6 +78,32 @@ function LiveSalesPage() {
 
   const freeValue = Number(amount) > 0 ? Number(amount) : 0;
   const cartTotal = round2(cart.reduce((s, l) => s + l.qty * Number(l.product.price), 0) + freeValue);
+
+  // Vente à crédit : aucune compte touché ; une dette « À encaisser » liée à toutes les lignes de la vente
+  const saveCreditRows = async (rows) => {
+    const total = round2(rows.reduce((n, r) => n + r.amount, 0));
+    if (total <= 0) { setError(t('Ajoutez un produit ou saisissez un montant.')); return false; }
+    setError('');
+    const person = await credit.ensurePerson('sale', creditForm.personId, creditForm.newName);
+    if (person.error) { setError(person.error); return false; }
+    const cur = creditForm.currency || baseCurrency || 'MAD';
+    const opened = await credit.openDebt({ side: 'sale', person, amount: total, currency: cur, dueDate: creditForm.due });
+    if (opened.error) { setError(t("Impossible d'enregistrer la vente à crédit.")); return false; }
+    const done = [];
+    for (const row of rows) {
+      const res = await addIncome({ ...row, category: SALES, date: today, on_credit: true, credit_currency: cur, debt_id: opened.debt.id, customer_id: person.id });
+      if (res?.error) {
+        for (const d of done) await deleteIncome(d);
+        await credit.adjustDebt(opened.debt.id, -total);
+        setError(t("Impossible d'enregistrer la vente. Le mode entreprise est-il activé ?"));
+        return false;
+      }
+      done.push(res.data.id);
+    }
+    setMessage(t('✔ Vente à crédit de {amount} enregistrée pour {name}.', { amount: formatAmount(total, getCurrencyByCode(cur)), name: person.name }));
+    setCreditForm({ ...emptyCredit, credit: true });
+    return true;
+  };
 
   const saveRows = async (rows, account) => {
     const total = round2(rows.reduce((n, r) => n + r.amount, 0));
@@ -92,7 +125,8 @@ function LiveSalesPage() {
     setMessage('');
     const rows = toRows(cart);
     if (freeValue) rows.push({ label: note.trim() || t('Vente'), amount: freeValue });
-    if (!(await saveRows(rows, account))) return;
+    if (!(account === 'credit' ? await saveCreditRows(rows) : await saveRows(rows, account))) return;
+    setCreditMain(false);
     setCart([]);
     setAmount('');
     setNote('');
@@ -105,7 +139,8 @@ function LiveSalesPage() {
   const paySheet = async (account) => {
     if (!sheetParsed.lines.length) return setSheet({ ...sheet, error: t('Aucun produit reconnu. Modifiez le texte ou redites.') });
     setMessage('');
-    if (await saveRows(toRows(sheetParsed.lines), account)) setSheet(null);
+    const ok = account === 'credit' ? await saveCreditRows(toRows(sheetParsed.lines)) : await saveRows(toRows(sheetParsed.lines), account);
+    if (ok) { setSheet(null); setCreditSheet(false); }
     else setSheet({ ...sheet });
   };
 
@@ -170,7 +205,7 @@ function LiveSalesPage() {
             <div key={code}>
               <p className="live-total-value">{formatAmount(v.all, v.currency)}</p>
               <p className="hint">
-                {t('{count} vente(s)', { count: todays.filter((i) => (accountById(i.account_id)?.currency || 'MAD') === code).length })}
+                {t('{count} vente(s)', { count: todays.filter((i) => (i.on_credit ? i.credit_currency : accountById(i.account_id)?.currency || 'MAD') === code).length })}
                 {' · '}{t('dont espèces : {amount}', { amount: formatAmount(v.cash, v.currency) })}
               </p>
             </div>
@@ -252,7 +287,14 @@ function LiveSalesPage() {
         <div className="live-pay">
           <button type="button" className="live-pay-btn" onClick={() => sell(cash)} disabled={!cash}>💵 {t('Espèces')}</button>
           <button type="button" className="live-pay-btn" onClick={() => sell(card)} disabled={!card}>💳 {t('Carte / banque')}</button>
+          <button type="button" className={`live-pay-btn live-pay-credit${creditMain ? ' on' : ''}`} onClick={() => setCreditMain(!creditMain)} aria-expanded={creditMain}>🕒 {t('À crédit')}</button>
         </div>
+        {creditMain && (
+          <div className="live-credit">
+            <CreditFields side="sale" idPrefix="live-credit" forceCredit value={creditForm} onChange={setCreditForm} />
+            <button type="button" className="live-pay-btn" onClick={() => sell('credit')} disabled={cartTotal <= 0}>🕒 {t('Enregistrer la vente à crédit')}</button>
+          </div>
+        )}
         {(!cash || !card) && (
           <p className="hint">{t("Pour utiliser les deux boutons, créez un compte « Espèces » et un compte bancaire dans « Comptes ».")}</p>
         )}
@@ -310,9 +352,9 @@ function LiveSalesPage() {
               return (
                 <li key={i.id} className="live-item">
                   <span className="cash-history-date">{timeOf(i.created_at)}</span>
-                  <strong className="balance-income-text">{formatAmount(Number(i.amount), acc ? getAccountCurrency(acc.id) : null)}</strong>
+                  <strong className="balance-income-text">{formatAmount(Number(i.amount), i.on_credit ? getCurrencyByCode(i.credit_currency) : acc ? getAccountCurrency(acc.id) : null)}</strong>
                   <span className="hint">
-                    {i.quantity ? `${i.quantity} × ` : ''}{i.label && i.label !== t('Vente') ? `${i.label} · ` : ''}{acc?.type === 'especes' ? t('Espèces') : t('Carte / banque')}
+                    {i.quantity ? `${i.quantity} × ` : ''}{i.label && i.label !== t('Vente') ? `${i.label} · ` : ''}{i.on_credit ? `🕒 ${t('À crédit')}` : acc?.type === 'especes' ? t('Espèces') : t('Carte / banque')}
                   </span>
                   <button type="button" className="expense-delete-btn" onClick={() => deleteIncome(i.id)} aria-label={t('Annuler cette vente')}>🗑️</button>
                 </li>
@@ -350,6 +392,7 @@ function LiveSalesPage() {
               {sheetParsed.unknown.length > 0 && (
                 <p className="form-error">{t('Non reconnu : {items}. Touchez le produit ou ajoutez-le dans « Gérer les produits ».', { items: sheetParsed.unknown.join(', ') })}</p>
               )}
+              {creditSheet && <CreditFields side="sale" idPrefix="sheet-credit" forceCredit value={creditForm} onChange={setCreditForm} />}
               {sheet.error && <p className="form-error">{sheet.error}</p>}
               {error && <p className="form-error">{error}</p>}
               <p className="live-cart-total">{t('Total')} : <strong>{money(sheetTotal)}</strong></p>
@@ -357,6 +400,9 @@ function LiveSalesPage() {
             <footer className="live-sheet-foot">
               <button type="button" className="live-pay-btn" onClick={() => paySheet(cash)} disabled={!cash || !sheetParsed.lines.length}>💵 {t('Espèces')}</button>
               <button type="button" className="live-pay-btn" onClick={() => paySheet(card)} disabled={!card || !sheetParsed.lines.length}>💳 {t('Carte / banque')}</button>
+              {!creditSheet
+                ? <button type="button" className="live-pay-btn live-pay-credit" onClick={() => setCreditSheet(true)} disabled={!sheetParsed.lines.length}>🕒 {t('À crédit')}</button>
+                : <button type="button" className="live-pay-btn live-pay-credit on" onClick={() => paySheet('credit')} disabled={!sheetParsed.lines.length}>🕒 {t('Valider à crédit')}</button>}
             </footer>
           </article>
         </div>

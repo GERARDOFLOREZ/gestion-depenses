@@ -35,6 +35,8 @@ export function useAccounts() {
 
   const getAccount = (id) => rows.find((a) => a.id === id);
   const getAccountCurrency = (id) => getCurrencyByCode(getAccount(id)?.currency || currencyCode);
+  // Devise d'une ligne (revenu / dépense) : celle de son compte, ou sa propre devise si elle est à crédit (sans compte).
+  const getRowCurrency = (row) => (row?.on_credit ? getCurrencyByCode(row.credit_currency) : getAccountCurrency(row?.account_id));
 
   // Solde de chaque compte, en ne comptant que les opérations datées avant `before` (AAAA-MM-JJ, exclu).
   // Sans `before` : tout l'historique.
@@ -78,6 +80,7 @@ export function useAccounts() {
     removeTransfer: transfers.remove,
     getAccount,
     getAccountCurrency,
+    getRowCurrency,
     balances,
     balanceAt,
   };

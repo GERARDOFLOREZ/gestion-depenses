@@ -16,7 +16,7 @@ const empty = { name: '', phone: '', note: '' };
 function SuppliersPage({ onEdit }) {
   const { suppliers } = useExtras();
   const { expenses } = useExpenses();
-  const { getAccountCurrency } = useAccounts();
+  const { getRowCurrency } = useAccounts();
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
@@ -51,7 +51,7 @@ function SuppliersPage({ onEdit }) {
   const stats = {};
   expenses.forEach((x) => {
     if (!x.supplier_id || x.status === 'planned') return;
-    const cur = getAccountCurrency(x.account_id);
+    const cur = getRowCurrency(x);
     const entry = (stats[x.supplier_id] ||= { count: 0, byCode: {} });
     const cell = (entry.byCode[cur.code] ||= { currency: cur, all: 0, month: 0 });
     const amount = Number(x.amount);
@@ -121,7 +121,7 @@ function SuppliersPage({ onEdit }) {
                       <li key={e.id}>
                         <span className="cash-history-date">{formatDate(e.date)}</span>
                         <span className="supplier-exp-label">{e.label}</span>
-                        <strong>{formatAmount(Number(e.amount), getAccountCurrency(e.account_id))}</strong>
+                        <strong>{formatAmount(Number(e.amount), getRowCurrency(e))}</strong>
                         {e.receipt_path && <button type="button" className="prod-action" onClick={() => openReceipt(e.receipt_path)} aria-label={t('Voir le justificatif de {label}', { label: e.label })}>📎</button>}
                         <button type="button" className="prod-action" onClick={() => onEdit(e)} aria-label={t('Modifier {label}', { label: e.label })}>✏️</button>
                       </li>

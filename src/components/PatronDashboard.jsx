@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useLanguage } from '../hooks/useLanguage';
 import { getCurrencyByCode } from '../data/currencies';
-import { formatAmount, getTodayISO } from '../utils/formatters';
+import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
-import { addDays, computeStats, periodRange } from '../utils/patronStats';
+import { addDays, computeStats, periodRange, rowCode } from '../utils/patronStats';
 import { fetchAll } from '../utils/fetchAll';
+import { computeBalances, availableByCurrency, debtSummary } from '../utils/balances';
 import { t } from '../i18n';
 
 const PERIODS = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['month', 'Ce mois']];
@@ -19,6 +20,8 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
   const [period, setPeriod] = useState(defaultPeriod);
   const [currency, setCurrency] = useState(null);
   const [raw, setRaw] = useState(null);
+  const [money_, setMoney] = useState(null); // { available, toCollect, toPay, late } : par devise
+
   const [failed, setFailed] = useState(false);
   const ids = shops.map((s) => s.id).join(',');
   const today = getTodayISO();
@@ -32,8 +35,8 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
       try {
         const [accounts, incomes, expenses, suppliers, closings] = await Promise.all([
           fetchAll(() => supabase.from('accounts').select('id, currency').in('space_id', list).order('id')),
-          fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, quantity, product_id').in('space_id', list).eq('category', 'ventes').gte('date', fetchStart).order('id')),
-          fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, status, supplier_id').in('space_id', list).neq('status', 'planned').gte('date', fetchStart).order('id')),
+          fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, quantity, product_id, on_credit, credit_currency').in('space_id', list).eq('category', 'ventes').gte('date', fetchStart).order('id')),
+          fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, status, supplier_id, on_credit, credit_currency').in('space_id', list).neq('status', 'planned').gte('date', fetchStart).order('id')),
           fetchAll(() => supabase.from('suppliers').select('id, name').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('cash_closings').select('id, space_id, account_id, date, expected, counted').in('space_id', list).gte('date', fetchStart).order('id')),
         ]);
@@ -50,17 +53,43 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
     return () => { off = true; clearInterval(timer); };
   }, [ids, fetchStart]);
 
+  // Argent : disponible (comptes hors épargne), à encaisser, à payer — par devise, jamais mélangées
+  useEffect(() => {
+    let off = false;
+    const list = ids.split(',');
+    const run = async () => {
+      try {
+        const [accounts, inc, exp, tr, pay, debts] = await Promise.all([
+          fetchAll(() => supabase.from('accounts').select('id, space_id, type, currency, initial_balance').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, to_amount').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('debt_payments').select('id, account_id, direction, amount').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('debts').select('id, space_id, person, direction, amount, paid_amount, currency, due_date').in('space_id', list).order('id')),
+        ]);
+        if (off) return;
+        const bal = computeBalances({ accounts, incomes: inc, expenses: exp.filter((r) => r.status !== 'planned'), transfers: tr, payments: pay });
+        setMoney({ available: availableByCurrency(accounts, bal), ...debtSummary(debts, getTodayISO()) });
+      } catch {
+        if (!off) setMoney(null);
+      }
+    };
+    run();
+    const timer = setInterval(run, 120000);
+    return () => { off = true; clearInterval(timer); };
+  }, [ids]);
+
   if (failed) return <p className="form-error">{t('Impossible de charger le tableau de bord. Réessayez dans un instant.')}</p>;
   if (!raw) return <p className="hint">…</p>;
 
   // Devises présentes sur la période ; la plus vendue est affichée par défaut
   const totalsByCode = {};
   raw.incomes.filter((r) => r.date >= range.start && r.date <= range.end).forEach((r) => {
-    const code = raw.currencyOf[r.account_id] || 'MAD';
+    const code = rowCode(r, raw.currencyOf);
     totalsByCode[code] = (totalsByCode[code] || 0) + Number(r.amount);
   });
   raw.expenses.filter((r) => r.date >= range.start && r.date <= range.end).forEach((r) => {
-    const code = raw.currencyOf[r.account_id] || 'MAD';
+    const code = rowCode(r, raw.currencyOf);
     totalsByCode[code] ??= 0;
   });
   const codes = Object.keys(totalsByCode).sort((a, b) => totalsByCode[b] - totalsByCode[a]);
@@ -111,10 +140,25 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
             <div className="pd-kpi"><span>{t('Il reste')}</span><strong className={stats.profit >= 0 ? 'balance-income-text' : 'shop-gap-neg'}>{money(stats.profit)}</strong></div>
           </div>
 
-          {stats.alerts.length > 0 && (
+          {money_ && active && (
+            <div className="pd-kpis pd-kpis-money">
+              <div className="pd-kpi"><span>{t('Disponible')}</span><strong>{money(money_.available[active] || 0)}</strong></div>
+              <div className="pd-kpi"><span>{t('À encaisser')}</span><strong className="balance-income-text">{money(money_.toCollect[active] || 0)}</strong></div>
+              <div className="pd-kpi"><span>{t('À payer')}</span><strong className={money_.toPay[active] ? 'shop-gap-neg' : ''}>{money(money_.toPay[active] || 0)}</strong></div>
+            </div>
+          )}
+
+          {(stats.alerts.length > 0 || (money_ && money_.late.some((d) => d.currency === active))) && (
             <div className="pd-block pd-alerts">
               <h3>⚠️ {t('Alertes')}</h3>
               <ul>
+                {money_ && money_.late.filter((d) => d.currency === active).slice(0, 5).map((d) => (
+                  <li key={d.id}>
+                    {d.direction === 'owed_to_me'
+                      ? t('{name} : {amount} à encaisser, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })
+                      : t('{name} : {amount} à payer, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })}
+                  </li>
+                ))}
                 {stats.alerts.map((a, i) => (
                   <li key={i}>
                     {a.type === 'gap' && t('{shop} : {count} écart(s) de caisse sur la période ({amount})', { shop: a.shop, count: a.count, amount: `${a.total > 0 ? '+' : ''}${money(a.total)}` })}

@@ -10,6 +10,9 @@ import { CATEGORIES } from '../data/categories';
 import { getTodayISO } from '../utils/formatters';
 import { emptyAmount, amountFromRow, amountPayload } from '../utils/amounts';
 import AmountField from './AmountField';
+import CreditFields from './CreditFields';
+import { useCredit, emptyCredit } from '../hooks/useCredit';
+import { useCurrency } from '../hooks/useCurrency';
 import { t } from '../i18n';
 
 function tomorrowISO() {
@@ -39,6 +42,9 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
   const [error, setError] = useState('');
   const { business, spaceId } = useSpace();
   const { suppliers } = useExtras();
+  const credit = useCredit();
+  const { currencyCode } = useCurrency();
+  const [creditForm, setCreditForm] = useState(emptyCredit);
   const [file, setFile] = useState(null);
   const [dropReceipt, setDropReceipt] = useState(false);
   const [fileKey, setFileKey] = useState(0);
@@ -51,6 +57,8 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
   const currency = getAccountCurrency(accountValue);
 
   const isEditing = Boolean(editingExpense);
+  const isCreditRow = Boolean(editingExpense?.on_credit);
+  const useCreditNow = business && !isEditing && creditForm.credit && form.status === 'done';
 
   useEffect(() => {
     if (editingExpense) {
@@ -73,6 +81,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
     setFile(null);
     setDropReceipt(false);
     setFileKey((k) => k + 1);
+    setCreditForm(emptyCredit);
     setError('');
   }, [editingExpense]);
 
@@ -113,7 +122,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
       ...fields,
       category: form.category,
       date: form.date,
-      ...(accountValue ? { account_id: accountValue } : {}),
+      ...(accountValue && !isCreditRow && !useCreditNow ? { account_id: accountValue } : {}),
       // « status » n'est envoyé que s'il sert (prévue, ou modification d'une ligne qui en a un) : base ancienne compatible.
       ...(form.status === 'planned' || (isEditing && 'status' in editingExpense) ? { status: form.status } : {}),
       ...(form.status === 'planned' && form.date_mode === 'deadline' || (isEditing && 'date_mode' in editingExpense)
@@ -122,7 +131,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
     };
 
     let warning = '';
-    if (business) {
+    if (business && !useCreditNow) {
       // Fournisseur : existant, ou créé à la volée (même nom = même fournisseur)
       let supplierId = form.supplier_id;
       if (supplierId === NEW_SUPPLIER) {
@@ -145,7 +154,38 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
       payload.supplier_id = supplierId || null;
     }
 
+    // Achat à crédit : pas de compte ; une dette « À payer » est créée avec la dépense
+    let creditDebtId = null;
+    if (useCreditNow) {
+      if (form.isRange) {
+        setError(t("Un achat à crédit a un montant précis (pas de fourchette)."));
+        return;
+      }
+      const person = await credit.ensurePerson('purchase', creditForm.personId, creditForm.newName);
+      if (person.error) {
+        setError(person.error);
+        return;
+      }
+      const cur = creditForm.currency || accounts[0]?.currency || currencyCode;
+      const opened = await credit.openDebt({ side: 'purchase', person, amount: fields.amount, currency: cur, dueDate: creditForm.due });
+      if (opened.error) {
+        setError(t("Impossible d'enregistrer l'achat à crédit."));
+        return;
+      }
+      creditDebtId = opened.debt.id;
+      Object.assign(payload, { on_credit: true, credit_currency: cur, debt_id: creditDebtId, supplier_id: person.id });
+    }
+
     setSaving(true);
+    // Modification d'une ligne à crédit : la dette suit le nouveau montant
+    if (isEditing && isCreditRow && editingExpense.debt_id) {
+      const adj = await credit.adjustDebt(editingExpense.debt_id, Number(fields.amount) - Number(editingExpense.amount));
+      if (adj.error) {
+        setSaving(false);
+        setError(adj.error === 'paid' ? t('Une partie est déjà réglée : le montant ne peut pas passer sous ce qui est payé (voir « Dettes »).') : t('Impossible de mettre la dette à jour.'));
+        return;
+      }
+    }
     const previousReceipt = isEditing ? editingExpense.receipt_path : null;
     let expenseId = editingExpense?.id;
     if (isEditing) {
@@ -160,6 +200,12 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
       onFinishEdit();
     } else {
       const res = await addExpense(payload);
+      if (res?.error && creditDebtId) {
+        await credit.adjustDebt(creditDebtId, -Number(fields.amount)); // annule la dette créée pour rien
+        setSaving(false);
+        setError(t("Impossible d'enregistrer la dépense."));
+        return;
+      }
       expenseId = res?.data?.id;
       if (business && file && expenseId) {
         const up = await uploadReceipt(spaceId, expenseId, file);
@@ -170,6 +216,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
     setSaving(false);
 
     setForm(emptyForm);
+    setCreditForm(emptyCredit);
     setFile(null);
     setDropReceipt(false);
     setFileKey((k) => k + 1);
@@ -248,7 +295,10 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         )}
       </div>
 
-      {accounts.length > 0 && (
+      {business && !isEditing && form.status === 'done' && <CreditFields side="purchase" idPrefix="exp-credit" value={creditForm} onChange={setCreditForm} />}
+      {business && isCreditRow && <p className="hint">🕒 {t("Dépense à crédit : elle est réglée dans « Dettes ». Son montant met à jour la dette.")}</p>}
+
+      {accounts.length > 0 && !isCreditRow && !useCreditNow && (
         <div className="form-group">
           <label htmlFor="expense-account">{t('Compte')}</label>
           <select
@@ -279,7 +329,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
 
       {business && (
         <>
-          <div className="form-group">
+          {!useCreditNow && <div className="form-group">
             <label htmlFor="expense-supplier">{t('Fournisseur (facultatif)')}</label>
             <select id="expense-supplier" name="supplier_id" value={form.supplier_id} onChange={handleChange}>
               <option value="">{t('— Aucun —')}</option>
@@ -292,7 +342,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
               <input type="text" name="new_supplier" value={form.new_supplier} onChange={handleChange}
                 maxLength={80} placeholder={t('Nom du fournisseur')} aria-label={t('Nom du fournisseur')} />
             )}
-          </div>
+          </div>}
 
           <div className="form-group">
             <label htmlFor="expense-receipt">{t('Justificatif (photo ou PDF, facultatif)')}</label>
