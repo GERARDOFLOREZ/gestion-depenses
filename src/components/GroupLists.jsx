@@ -135,7 +135,7 @@ function GroupLists({ kind }) {
   const tab = kind === 'incomes' ? 'incomes' : 'expenses';
   return (
     <>
-      <div className="segmented segmented-small" role="group" aria-label={t('Période')}>
+      <div className="segmented segmented-small group-periods" role="group" aria-label={t('Période')}>
         {PERIODS.map(([id, label]) => (
           <button key={id} type="button" className={period === id ? 'on' : ''} onClick={() => setPeriod(id)}>{t(label)}</button>
         ))}
