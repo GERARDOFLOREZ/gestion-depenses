@@ -24,7 +24,9 @@ export function availableByCurrency(accounts, bal) {
 }
 
 /** Ce qu'on doit encaisser / payer par devise, et les échéances dépassées. */
-export function debtSummary(debts, today) {
+export function debtSummary(debts, today, installments = []) {
+  const plans = {};
+  installments.forEach((i) => { (plans[i.debt_id] = plans[i.debt_id] || []).push(i); });
   const toCollect = {};
   const toPay = {};
   const late = [];
@@ -33,7 +35,17 @@ export function debtSummary(debts, today) {
     if (left <= 0.001) return;
     const bag = d.direction === 'owed_to_me' ? toCollect : toPay;
     bag[d.currency] = (bag[d.currency] || 0) + left;
-    if (d.due_date && d.due_date < today) late.push({ ...d, left });
+    if (plans[d.id]) {
+      // Avec un plan : une alerte par échéance dépassée et non payée (le payé couvre les plus anciennes d'abord)
+      let rest = Number(d.paid_amount);
+      [...plans[d.id]].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).forEach((i) => {
+        const amt = Number(i.amount);
+        const p = Math.min(amt, rest);
+        rest -= p;
+        const l = Math.round((amt - p) * 100) / 100;
+        if (l > 0.001 && String(i.due_date) < today) late.push({ ...d, due_date: i.due_date, left: l, installment: true });
+      });
+    } else if (d.due_date && d.due_date < today) late.push({ ...d, left });
   });
   late.sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
   return { toCollect, toPay, late };

@@ -59,17 +59,18 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
     const list = ids.split(',');
     const run = async () => {
       try {
-        const [accounts, inc, exp, tr, pay, debts] = await Promise.all([
+        const [accounts, inc, exp, tr, pay, debts, inst] = await Promise.all([
           fetchAll(() => supabase.from('accounts').select('id, space_id, type, currency, initial_balance').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, to_amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('debt_payments').select('id, account_id, direction, amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('debts').select('id, space_id, person, direction, amount, paid_amount, currency, due_date').in('space_id', list).order('id')),
+          fetchAll(() => supabase.from('debt_installments').select('id, debt_id, amount, due_date').in('space_id', list).order('id')),
         ]);
         if (off) return;
         const bal = computeBalances({ accounts, incomes: inc, expenses: exp.filter((r) => r.status !== 'planned'), transfers: tr, payments: pay });
-        setMoney({ available: availableByCurrency(accounts, bal), ...debtSummary(debts, getTodayISO()) });
+        setMoney({ available: availableByCurrency(accounts, bal), ...debtSummary(debts, getTodayISO(), inst) });
       } catch {
         if (!off) setMoney(null);
       }
@@ -153,7 +154,7 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
               <h3>⚠️ {t('Alertes')}</h3>
               <ul>
                 {money_ && money_.late.filter((d) => d.currency === active).slice(0, 5).map((d) => (
-                  <li key={d.id}>
+                  <li key={`${d.id}-${d.due_date}`}>
                     {d.direction === 'owed_to_me'
                       ? t('{name} : {amount} à encaisser, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })
                       : t('{name} : {amount} à payer, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })}
