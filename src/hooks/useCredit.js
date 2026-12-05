@@ -12,7 +12,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * Le règlement (total ou partiel, avec le compte et la date) se fait ensuite dans la page « Dettes ».
  */
 export function useCredit() {
-  const { debts, customers, suppliers } = useExtras();
+  const { debts, customers, suppliers, installments } = useExtras();
 
   /** Retrouve ou crée la personne (client / fournisseur) choisie dans le formulaire. */
   const ensurePerson = async (side, personId, newName) => {
@@ -49,6 +49,14 @@ export function useCredit() {
     if (!debt || !delta) return {};
     const next = round2(Number(debt.amount) + delta);
     if (next < Number(debt.paid_amount) - 0.001) return { error: 'paid' };
+    // Plan de paiement : l'écart est absorbé par la dernière échéance pour que la somme reste juste
+    const plan = installments.rows.filter((i) => i.debt_id === debtId).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+    if (plan.length && next > 0.001) {
+      const last = plan[plan.length - 1];
+      const lastNext = round2(Number(last.amount) + delta);
+      if (lastNext > 0.001) await installments.update(last.id, { amount: lastNext });
+      else { await installments.remove(last.id); }
+    }
     if (next <= 0.001) {
       const res = await debts.remove(debtId);
       return res?.error ? { error: res.error } : {};

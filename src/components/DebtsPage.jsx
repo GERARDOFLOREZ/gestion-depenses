@@ -1,3 +1,4 @@
+import { allocate, nextDue, planGap, evenPlan } from '../utils/installments';
 import { useMemo, useState } from 'react';
 import { useExtras } from '../hooks/useExtras';
 import { useAccounts } from '../hooks/useAccounts';
@@ -8,7 +9,45 @@ import DbNotice from './DbNotice';
 import { useSpace } from '../hooks/useSpace';
 import { t } from '../i18n';
 
-function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete }) {
+function PlanEditor({ debt, lines, currency, onSave, onClose }) {
+  const total = Number(debt.amount);
+  const [rows, setRows] = useState(() => (lines.length ? lines.map((l) => ({ amount: String(l.amount), due_date: l.due_date })) : [{ amount: '', due_date: '' }, { amount: '', due_date: '' }]));
+  const [err, setErr] = useState('');
+  const gap = planGap(rows, total);
+  const set = (i, k, v) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  const even = (n) => setRows(evenPlan(total, n, new Date().toISOString().slice(0, 10)).map((r) => ({ amount: String(r.amount), due_date: r.due_date })));
+  const save = async () => {
+    if (rows.some((r) => !(Number(r.amount) > 0) || !r.due_date)) return setErr(t('Chaque ligne a besoin d’un montant et d’une date.'));
+    if (Math.abs(gap) > 0.001) return setErr(t('La somme des lignes doit être égale au montant total.'));
+    const res = await onSave(debt, rows.map((r) => ({ amount: Number(r.amount), due_date: r.due_date })));
+    if (res?.error) return setErr(t("Impossible d'enregistrer le plan (base de données à mettre à jour ?)."));
+    onClose();
+  };
+  return (
+    <div className="debt-pay">
+      <p className="field-label">{t('Plan de paiement')} — {t('Total')} {formatAmount(total, currency)}</p>
+      <div className="inline-add">
+        {[2, 3, 6, 12].map((n) => (<button key={n} type="button" className="btn-secondary" onClick={() => even(n)}>{n} × {t('par mois')}</button>))}
+      </div>
+      {err && <p className="form-error">{err}</p>}
+      {rows.map((r, i) => (
+        <div key={i} className="inline-add">
+          <input type="number" min="0" step="0.01" value={r.amount} onChange={(e) => set(i, 'amount', e.target.value)} placeholder={`${t('Montant')} (${currency.symbol})`} aria-label={t('Montant')} />
+          <input type="date" value={r.due_date} onChange={(e) => set(i, 'due_date', e.target.value)} aria-label={t('Date')} />
+          <button type="button" className="btn-secondary" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t('Supprimer')}>✕</button>
+        </div>
+      ))}
+      <p className="hint">{Math.abs(gap) < 0.001 ? `✅ ${t('Le plan est complet.')}` : t('Reste à répartir : {amount}', { amount: formatAmount(gap, currency) })}</p>
+      <div className="inline-add">
+        <button type="button" className="btn-secondary" onClick={() => setRows([...rows, { amount: gap > 0 ? String(gap) : '', due_date: '' }])}>{t('＋ Ajouter une ligne')}</button>
+        <button type="button" onClick={save}>{t('Enregistrer le plan')}</button>
+        <button type="button" className="btn-secondary" onClick={onClose}>{t('Annuler')}</button>
+      </div>
+    </div>
+  );
+}
+
+function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemovePlan, onPay, onUndo, onDelete }) {
   const { business } = useSpace();
   const [value, setValue] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -21,7 +60,11 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
   const paid = Number(debt.paid_amount);
   const left = Math.max(0, amount - paid);
   const settled = left === 0;
-  const late = !settled && debt.due_date && debt.due_date < new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const [editing, setEditing] = useState(false);
+  const lines = business && plan.length ? allocate(plan, paid, today) : [];
+  const upcoming = nextDue(lines);
+  const late = !settled && (lines.length ? lines.some((l) => l.late) : debt.due_date && debt.due_date < today);
 
   const pay = async () => {
     const n = Number(value);
@@ -40,7 +83,7 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
         <div>
           <p className="expense-label">{debt.direction === 'owed_to_me' ? '⬅️' : '➡️'} {debt.person}{business && debt.customer_id ? ' 🧑‍💼' : business && debt.supplier_id ? ' 🏭' : ''}</p>
           <p className="expense-date">
-            {debt.due_date ? t('Échéance : {date}', { date: formatDate(debt.due_date) }) : t('Sans échéance')}
+            {lines.length ? (upcoming ? t('Prochaine échéance : {date}', { date: formatDate(upcoming.due_date) }) : t('Plan réglé')) : debt.due_date ? t('Échéance : {date}', { date: formatDate(debt.due_date) }) : t('Sans échéance')}
             {late ? ` · ⚠️ ${t('en retard')}` : ''}
             {debt.note ? ` · ${debt.note}` : ''}
           </p>
@@ -54,6 +97,22 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
         <span>{settled ? `✅ ${t('Soldée')}` : <>{t('Reste')} <strong>{formatAmount(left, currency)}</strong></>}</span>
         <span>{formatAmount(paid, currency)} / {formatAmount(amount, currency)}</span>
       </div>
+      {lines.length > 0 && !editing && (
+        <ul className="debt-payments">
+          {lines.map((l) => (
+            <li key={l.id}>
+              <span>{l.settled ? '✅' : l.late ? '⚠️' : '🕒'} {formatDate(l.due_date)} · {formatAmount(l.amount, currency)}{!l.settled && l.paid > 0 ? ` (${t('Reste')} ${formatAmount(l.left, currency)})` : ''}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {business && !settled && !editing && (
+        <div className="inline-add">
+          <button type="button" className="btn-secondary" onClick={() => setEditing(true)}>{lines.length ? t('Modifier le plan') : `📆 ${t('Payer en plusieurs fois')}`}</button>
+          {lines.length > 0 && <button type="button" className="btn-secondary" onClick={() => window.confirm(t('Supprimer le plan de paiement ?')) && onRemovePlan(debt)}>{t('Supprimer le plan')}</button>}
+        </div>
+      )}
+      {editing && <PlanEditor debt={debt} lines={plan} currency={currency} onSave={onSavePlan} onClose={() => setEditing(false)} />}
       {payments.length > 0 && (
         <ul className="debt-payments">
           {payments.map((p) => (
@@ -80,6 +139,7 @@ function DebtCard({ debt, accounts, balances, payments, onPay, onUndo, onDelete 
               </select>
               <div className="inline-add">
                 <input type="number" min="0" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} placeholder={`${t('Montant réglé')} (${currency.symbol})`} />
+                {upcoming && <button type="button" className="btn-secondary" onClick={() => setValue(String(upcoming.left))}>{t('Échéance')}</button>}
                 <button type="button" className="btn-secondary" onClick={() => setValue(String(left))}>{t('Tout')}</button>
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Date')} />
                 <button type="button" onClick={pay}>{mine ? t('Payer') : (business ? t('Encaisser') : t('Recevoir'))}</button>
@@ -100,7 +160,7 @@ function DebtsPage() {
     owedSum: (amount) => (business ? t('À encaisser : {amount}', { amount }) : t('On me doit : {amount}', { amount })),
     oweSum: (amount) => (business ? t('À payer : {amount}', { amount }) : t('Je dois : {amount}', { amount })),
   };
-  const { debts, debtPayments } = useExtras();
+  const { debts, debtPayments, installments } = useExtras();
   const { accounts, balances } = useAccounts();
   const { currencyCode } = useCurrency();
   const [form, setForm] = useState({
@@ -141,6 +201,22 @@ function DebtsPage() {
     if (res.error) return res;
     const paid = Math.min(Number(debt.amount), Number(debt.paid_amount) + n);
     return debts.update(debt.id, { paid_amount: paid });
+  };
+
+  const handleSavePlan = async (debt, rows) => {
+    const old = installments.rows.filter((i) => i.debt_id === debt.id);
+    for (const o of old) {
+      const r = await installments.remove(o.id);
+      if (r?.error) return r;
+    }
+    for (const r of rows) {
+      const res = await installments.add({ debt_id: debt.id, amount: r.amount, due_date: r.due_date });
+      if (res?.error) return res;
+    }
+    return {};
+  };
+  const handleRemovePlan = async (debt) => {
+    for (const o of installments.rows.filter((i) => i.debt_id === debt.id)) await installments.remove(o.id);
   };
 
   const handleUndo = async (debt, p) => {
@@ -216,7 +292,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owed}</h2>
           <ul className="expense-list">
-            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
+            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
           </ul>
         </>
       )}
@@ -224,7 +300,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owe}</h2>
           <ul className="expense-list">
-            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
+            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
           </ul>
         </>
       )}

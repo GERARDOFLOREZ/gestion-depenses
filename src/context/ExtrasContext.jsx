@@ -18,10 +18,11 @@ export function ExtrasProvider({ children }) {
   const products = useSupabaseTable('products', { orderBy: 'name', ascending: true });
   const suppliers = useSupabaseTable('suppliers', { orderBy: 'name', ascending: true });
   const customers = useSupabaseTable('customers', { orderBy: 'name', ascending: true });
+  const installments = useSupabaseTable('debt_installments', { orderBy: 'due_date', ascending: true });
 
   return (
     <ExtrasContext.Provider
-      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings, products, suppliers, customers }}
+      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings, products, suppliers, customers, installments }}
     >
       {children}
     </ExtrasContext.Provider>
