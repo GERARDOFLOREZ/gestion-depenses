@@ -5,7 +5,7 @@ import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
 import { addDays, computeStats, periodRange, rowCode } from '../utils/patronStats';
-import { fetchAll } from '../utils/fetchAll';
+import { fetchAll, fetchSpaceTransfers } from '../utils/fetchAll';
 import { computeBalances, availableByCurrency, debtSummary } from '../utils/balances';
 import { fundAuto } from '../utils/reserves';
 import { t } from '../i18n';
@@ -34,14 +34,21 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
     const list = ids.split(',');
     const run = async () => {
       try {
-        const [accounts, incomes, expenses, suppliers, closings] = await Promise.all([
+        const [accounts, incomes, expenses0, suppliers, closings, salaries] = await Promise.all([
           fetchAll(() => supabase.from('accounts').select('id, currency').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('incomes').select('id, space_id, account_id, amount, date, label, quantity, product_id, on_credit, credit_currency').in('space_id', list).eq('category', 'ventes').gte('date', fetchStart).order('id')),
           fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, status, supplier_id, on_credit, credit_currency').in('space_id', list).neq('status', 'planned').gte('date', fetchStart).order('id')),
           fetchAll(() => supabase.from('suppliers').select('id, name').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('cash_closings').select('id, space_id, account_id, date, expected, counted').in('space_id', list).gte('date', fetchStart).order('id')),
+          fetchSpaceTransfers(supabase, list, { kind: 'salaire', since: fetchStart }),
         ]);
         if (off) return;
+        // Le salaire du patron (virement vers son espace perso) est une charge de l'activité qui le verse
+        const salaryRows = salaries.filter((x) => list.includes(x.from_space_id)).map((x) => ({
+          id: `sal-${x.id}`, space_id: x.from_space_id, account_id: x.from_account_id, amount: x.amount, date: x.date,
+          label: t('Salaire du patron'), status: 'done', supplier_id: null, on_credit: false, salary: true,
+        }));
+        const expenses = [...expenses0, ...salaryRows];
         const currencyOf = Object.fromEntries(accounts.map((a) => [a.id, a.currency || 'MAD']));
         setRaw({ incomes, expenses, suppliers, currencyOf, closings: closings.map((c) => ({ ...c, currency: currencyOf[c.account_id] || 'MAD' })) });
         setFailed(false);
@@ -60,7 +67,7 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
     const list = ids.split(',');
     const run = async () => {
       try {
-        const [accounts, inc, exp, tr, pay, debts, inst, goals, rules] = await Promise.all([
+        const [accounts, inc, exp, tr0, pay, debts, inst, goals, rules, spTr] = await Promise.all([
           fetchAll(() => supabase.from('accounts').select('id, space_id, type, currency, initial_balance').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
@@ -70,8 +77,10 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
           fetchAll(() => supabase.from('debt_installments').select('id, debt_id, amount, due_date').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('goals').select('id, space_id, currency, saved_amount').in('space_id', list).order('id')),
           fetchAll(() => supabase.from('fund_rules').select('id, goal_id, percent, start_date').in('space_id', list).order('id')),
+          fetchSpaceTransfers(supabase, list),
         ]);
         if (off) return;
+        const tr = [...tr0, ...spTr];
         const bal = computeBalances({ accounts, incomes: inc, expenses: exp.filter((r) => r.status !== 'planned'), transfers: tr, payments: pay });
         const available = availableByCurrency(accounts, bal);
         // Fonds de côté : montant mis de côté à la main + règle automatique (X % des ventes), par devise

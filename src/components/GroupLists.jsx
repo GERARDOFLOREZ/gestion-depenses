@@ -5,7 +5,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, getTodayISO } from '../utils/formatters';
 import { periodRange, rowCode } from '../utils/patronStats';
-import { fetchAll } from '../utils/fetchAll';
+import { fetchAll, fetchSpaceTransfers } from '../utils/fetchAll';
 import { computeBalances, availableByCurrency } from '../utils/balances';
 import { setPendingTab } from '../utils/pendingTab';
 import { ACCOUNT_TYPES } from '../hooks/useAccounts';
@@ -48,14 +48,15 @@ function GroupLists({ kind }) {
           rows = (await fetchAll(() => supabase.from('expenses').select('id, space_id, account_id, amount, date, label, category, status, on_credit, credit_currency').in('space_id', list).gte('date', range.start).lte('date', range.end).order('id'))).filter((r) => r.status !== 'planned');
         } else {
           // Comptes : même calcul que la page Comptes (solde de départ + revenus − dépenses ± virements ± dettes)
-          const [inc, exp, tr, pay] = await Promise.all([
+          const [inc, exp, tr0, pay, spTr] = await Promise.all([
             fetchAll(() => supabase.from('incomes').select('id, account_id, amount').in('space_id', list).order('id')),
             fetchAll(() => supabase.from('expenses').select('id, account_id, amount, status').in('space_id', list).order('id')),
             fetchAll(() => supabase.from('transfers').select('id, from_account_id, to_account_id, amount, to_amount').in('space_id', list).order('id')),
             fetchAll(() => supabase.from('debt_payments').select('id, account_id, direction, amount').in('space_id', list).order('id')),
+            fetchSpaceTransfers(supabase, list),
           ]);
           rows = { inc, exp };
-          transfers = tr;
+          transfers = [...tr0, ...spTr];
           payments = pay;
         }
         if (!off) { setData({ accounts, rows, transfers, payments }); setFailed(false); }

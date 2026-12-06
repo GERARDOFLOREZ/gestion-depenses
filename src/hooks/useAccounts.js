@@ -20,7 +20,7 @@ export const getAccountType = (id) => {
 };
 
 export function useAccounts() {
-  const { accounts, transfers, debtPayments } = useExtras();
+  const { accounts, transfers, debtPayments, spaceTransfers } = useExtras();
   const expenseCtx = useContext(ExpenseContext);
   const incomeCtx = useContext(IncomeContext);
   const { currencyCode } = useCurrency();
@@ -57,13 +57,19 @@ export function useAccounts() {
       if (t.from_account_id in result) result[t.from_account_id] -= Number(t.amount);
       if (t.to_account_id in result) result[t.to_account_id] += Number(t.to_amount);
     });
+    // Virements entre espaces : seul le côté qui appartient à cet espace bouge (l'autre compte n'est pas dans `result`)
+    spaceTransfers.rows.forEach((t) => {
+      if (!ok(t.date)) return;
+      if (t.from_account_id in result) result[t.from_account_id] -= Number(t.amount);
+      if (t.to_account_id in result) result[t.to_account_id] += Number(t.to_amount);
+    });
     // Règlement de dette : je paie (argent sort) ou on me paie (argent entre)
     debtPayments.rows.forEach((p) => {
       if (!(p.account_id in result) || !ok(p.date)) return;
       result[p.account_id] += p.direction === 'owed_to_me' ? Number(p.amount) : -Number(p.amount);
     });
     return result;
-  }, [accounts.rows, transfers.rows, debtPayments.rows, expenseCtx?.expenses, incomeCtx?.incomes]);
+  }, [accounts.rows, transfers.rows, spaceTransfers.rows, debtPayments.rows, expenseCtx?.expenses, incomeCtx?.incomes]);
 
   const balances = useMemo(() => balanceAt(null), [balanceAt]);
 
@@ -75,6 +81,7 @@ export function useAccounts() {
     updateAccount: accounts.update,
     removeAccount: accounts.remove,
     transfers: transfers.rows,
+    spaceTransfers: spaceTransfers.rows,
     transfersError: transfers.error,
     addTransfer: transfers.add,
     removeTransfer: transfers.remove,

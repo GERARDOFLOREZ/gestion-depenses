@@ -84,7 +84,7 @@ export function computeStats(d) {
       alerts.push({ type: 'quiet', shop: s.name, days: Math.round((parse(today) - parse(last)) / 86400000) });
     }
     // dépense inhabituelle : au moins 3 fois la moyenne du commerce (5 dépenses minimum)
-    const mine = spend.filter((r) => r.space_id === s.id);
+    const mine = spend.filter((r) => r.space_id === s.id && !r.salary);
     if (mine.length >= 5) {
       const avg = mine.reduce((n, r) => n + Number(r.amount), 0) / mine.length;
       mine.filter(inP).filter((r) => Number(r.amount) >= avg * 3).slice(0, 2)
