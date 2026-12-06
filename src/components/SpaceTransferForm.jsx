@@ -59,6 +59,7 @@ function SpaceTransferForm() {
     e.preventDefault();
     if (fromSpace === toSpace) return setError(t('Choisissez deux espaces différents.'));
     if (!from || !to) return setError(t('Choisissez le compte qui envoie et le compte qui reçoit.'));
+    if (form.kind === 'autre' && !form.note.trim()) return setError(t('Indiquez le motif de ce virement.'));
     const amount = Number(form.amount);
     if (!(amount > 0)) return setError(t('Le montant doit être positif.'));
     const toAmount = cross ? Number(form.toAmount) : amount;
@@ -135,8 +136,8 @@ function SpaceTransferForm() {
             <input id="st-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
           </div>
           <div className="form-group">
-            <label htmlFor="st-note">{t('Note (facultatif)')}</label>
-            <input id="st-note" value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <label htmlFor="st-note">{form.kind === 'autre' ? `${t('Motif')} *` : t('Note (facultatif)')}</label>
+            <input id="st-note" required={form.kind === 'autre'} value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
         </div>
         <button type="submit">{t('Effectuer le virement')}</button>
