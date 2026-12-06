@@ -1845,3 +1845,5 @@ select:not(.lang-select select, .currency-selector select) option:checked { back
   select:not(.lang-select select, .currency-selector select) option:checked { background: var(--green-600); color: #fff; }
 }
 .group-choose select { width: 100%; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+
+.required-hint { color: var(--red); font-weight: 700; font-size: 0.85em; }
