@@ -136,7 +136,7 @@ function SpaceTransferForm() {
             <input id="st-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
           </div>
           <div className="form-group">
-            <label htmlFor="st-note">{form.kind === 'autre' ? `${t('Motif')} *` : t('Note (facultatif)')}</label>
+            <label htmlFor="st-note">{form.kind === 'autre' ? <>{t('Motif')} * <span className="required-hint">({t('obligatoire')})</span></> : t('Note (facultatif)')}</label>
             <input id="st-note" required={form.kind === 'autre'} value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
         </div>
