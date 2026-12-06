@@ -26,7 +26,8 @@ function Gap({ value, currency }) {
  * on compte les espèces du tiroir, l'appli montre l'écart et garde l'historique.
  */
 function CashDayPage() {
-  const { accounts, balanceAt, transfers, getAccountCurrency, addAccount } = useAccounts();
+  const { accounts, balanceAt, transfers: ownTransfers, spaceTransfers, getAccountCurrency, addAccount } = useAccounts();
+  const transfers = [...ownTransfers, ...spaceTransfers];
   const { currencyCode } = useCurrency();
   const { cashClosings } = useExtras();
   const incomes = useContext(IncomeContext)?.incomes || [];

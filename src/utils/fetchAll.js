@@ -8,3 +8,15 @@ export async function fetchAll(build) {
     if (data.length < 1000) return out;
   }
 }
+
+// Virements entre espaces qui touchent au moins un des espaces de `list` (même forme que `transfers`, plus kind / espaces).
+export const fetchSpaceTransfers = (supabase, list, { kind, since } = {}) =>
+  fetchAll(() => {
+    let q = supabase
+      .from('space_transfers')
+      .select('id, from_space_id, to_space_id, from_account_id, to_account_id, amount, to_amount, date, kind')
+      .or(`from_space_id.in.(${list.join(',')}),to_space_id.in.(${list.join(',')})`);
+    if (kind) q = q.eq('kind', kind);
+    if (since) q = q.gte('date', since);
+    return q.order('id');
+  });

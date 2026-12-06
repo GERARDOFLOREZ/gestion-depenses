@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useExtras } from '../hooks/useExtras';
+import { useSpace } from '../hooks/useSpace';
 import { useIncomes } from '../hooks/useIncomes';
 import { useExpenses } from '../hooks/useExpenses';
 import { useAccounts } from '../hooks/useAccounts';
@@ -278,15 +279,16 @@ function ReservesPage() {
   const [tab, setTab] = useState('assets');
   const today = getTodayISO();
   const year = today.slice(0, 4);
-  const { fixedAssets, provisions } = useExtras();
+  const { fixedAssets, provisions, spaceTransfers } = useExtras();
   const { allIncomes } = useIncomes();
   const { allExpenses } = useExpenses();
   const { getRowCurrency } = useAccounts();
+  const { spaceId } = useSpace();
 
   // Résultat de l'année par devise : ventes + autres revenus (sans l'apport du patron) − dépenses − usure − provisions
   const results = useMemo(() => {
     const out = {};
-    const bag = (code) => (out[code] ||= { sales: 0, other: 0, expenses: 0, assets: 0, provisions: 0, result: 0 });
+    const bag = (code) => (out[code] ||= { sales: 0, other: 0, expenses: 0, assets: 0, provisions: 0, salary: 0, result: 0 });
     const inYear = (d) => String(d).slice(0, 4) === year;
     allIncomes.filter((r) => inYear(r.date) && r.category !== 'apport').forEach((r) => {
       const code = getRowCurrency(r)?.code;
@@ -297,11 +299,16 @@ function ReservesPage() {
       const code = getRowCurrency(r)?.code;
       if (code) bag(code).expenses += Number(r.amount);
     });
+    // Salaire du patron versé par cette activité : une charge (en devise du compte qui paie)
+    spaceTransfers.rows.filter((x) => x.kind === 'salaire' && x.from_space_id === spaceId && inYear(x.date)).forEach((x) => {
+      const code = getRowCurrency({ account_id: x.from_account_id })?.code;
+      if (code) bag(code).salary += Number(x.amount);
+    });
     fixedAssets.rows.forEach((a) => { bag(a.currency).assets += yearCharge(a, today); });
     provisions.rows.filter((p) => inYear(p.date)).forEach((p) => { bag(p.currency).provisions += Number(p.amount); });
-    Object.values(out).forEach((v) => { v.result = Math.round((v.sales + v.other - v.expenses - v.assets - v.provisions) * 100) / 100; });
+    Object.values(out).forEach((v) => { v.result = Math.round((v.sales + v.other - v.expenses - v.salary - v.assets - v.provisions) * 100) / 100; });
     return out;
-  }, [allIncomes, allExpenses, fixedAssets.rows, provisions.rows, getRowCurrency, year, today]);
+  }, [allIncomes, allExpenses, spaceTransfers.rows, fixedAssets.rows, provisions.rows, getRowCurrency, spaceId, year, today]);
 
   return (
     <>
@@ -311,7 +318,7 @@ function ReservesPage() {
           <section key={code} className="summary">
             <h2>{t('Résultat de {year}', { year })} ({cur.symbol})</h2>
             <p className="hint">
-              {t('Ventes')} {formatAmount(v.sales, cur)} + {t('autres revenus')} {formatAmount(v.other, cur)} − {t('dépenses')} {formatAmount(v.expenses, cur)} − {t('usure des biens')} {formatAmount(v.assets, cur)} − {t('provisions')} {formatAmount(v.provisions, cur)}
+              {t('Ventes')} {formatAmount(v.sales, cur)} + {t('autres revenus')} {formatAmount(v.other, cur)} − {t('dépenses')} {formatAmount(v.expenses, cur)} − {t('salaire du patron')} {formatAmount(v.salary, cur)} − {t('usure des biens')} {formatAmount(v.assets, cur)} − {t('provisions')} {formatAmount(v.provisions, cur)}
             </p>
             <p className={v.result >= 0 ? 'balance-income-text' : 'balance-expense-text'}><strong>{formatAmount(v.result, cur)}</strong></p>
           </section>

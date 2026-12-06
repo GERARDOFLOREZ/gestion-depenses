@@ -9,6 +9,7 @@ import AccountBalances from './AccountBalances';
 import CurrencySelector from './CurrencySelector';
 import DbNotice from './DbNotice';
 import CashForm from './CashForm';
+import SpaceTransferForm from './SpaceTransferForm';
 import { t } from '../i18n';
 
 function AccountsPage() {
@@ -169,6 +170,8 @@ function AccountsPage() {
           <button type="submit">{t('Effectuer le virement')}</button>
         </form>
       )}
+
+      <SpaceTransferForm />
 
       {transfers.length > 0 && (
         <section className="expense-list-section">
