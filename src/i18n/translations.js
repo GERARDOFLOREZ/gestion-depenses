@@ -726,7 +726,13 @@ export const translations = {
     "🌱 Réserve facultative": "🌱 Optional reserve",
     "↪️ Report à nouveau": "↪️ Retained earnings",
     "Réserves et amortissements": "Reserves and depreciation",
-    "Fonds de côté": "Set-aside funds"
+    "Fonds de côté": "Set-aside funds",
+    "Tu as atteint la limite de {count} espaces de ton abonnement. Passe à un niveau supérieur pour en créer d’autres.": "You have reached the limit of {count} spaces for your plan. Upgrade to create more.",
+    "Limite de personnes atteinte pour ton abonnement.": "People limit reached for your plan.",
+    "Le partage est réservé aux abonnés (niveau Plus ou Entreprise).": "Sharing is reserved for subscribers (Plus or Business level).",
+    "Réservé à l’abonnement {plan} ou plus.": "Reserved for the {plan} plan or higher.",
+    "Gratuit": "Free",
+    "Entreprise": "Business"
   },
   "es": {
     "Impossible de charger le tableau de bord. Réessayez dans un instant.": "No se pudo cargar el panel. Inténtelo de nuevo en un momento.",
@@ -1454,7 +1460,13 @@ export const translations = {
     "🌱 Réserve facultative": "🌱 Reserva facultativa",
     "↪️ Report à nouveau": "↪️ Remanente",
     "Réserves et amortissements": "Reservas y amortizaciones",
-    "Fonds de côté": "Fondos apartados"
+    "Fonds de côté": "Fondos apartados",
+    "Tu as atteint la limite de {count} espaces de ton abonnement. Passe à un niveau supérieur pour en créer d’autres.": "Has alcanzado el límite de {count} espacios de tu suscripción. Pasa a un nivel superior para crear más.",
+    "Limite de personnes atteinte pour ton abonnement.": "Límite de personas alcanzado para tu suscripción.",
+    "Le partage est réservé aux abonnés (niveau Plus ou Entreprise).": "Compartir está reservado a suscriptores (nivel Plus o Empresa).",
+    "Réservé à l’abonnement {plan} ou plus.": "Reservado al plan {plan} o superior.",
+    "Gratuit": "Gratis",
+    "Entreprise": "Empresa"
   },
   "ar": {
     "Impossible de charger le tableau de bord. Réessayez dans un instant.": "تعذّر تحميل لوحة القيادة. حاول بعد قليل.",
@@ -2182,6 +2194,12 @@ export const translations = {
     "🌱 Réserve facultative": "🌱 احتياطي اختياري",
     "↪️ Report à nouveau": "↪️ مرحَّل",
     "Réserves et amortissements": "الاحتياطيات والإهلاك",
-    "Fonds de côté": "أموال مخصصة"
+    "Fonds de côté": "أموال مخصصة",
+    "Tu as atteint la limite de {count} espaces de ton abonnement. Passe à un niveau supérieur pour en créer d’autres.": "لقد بلغتَ حد {count} مساحات في اشتراكك. انتقل إلى مستوى أعلى لإنشاء المزيد.",
+    "Limite de personnes atteinte pour ton abonnement.": "تم بلوغ حد الأشخاص في اشتراكك.",
+    "Le partage est réservé aux abonnés (niveau Plus ou Entreprise).": "المشاركة مخصصة للمشتركين (مستوى Plus أو الأعمال).",
+    "Réservé à l’abonnement {plan} ou plus.": "مخصص لاشتراك {plan} أو أعلى.",
+    "Gratuit": "مجاني",
+    "Entreprise": "الأعمال"
   }
 };

@@ -7,8 +7,8 @@ import { t } from '../i18n';
 const ERRORS = {
   invalid_email: 'Email invalide.',
   is_owner: 'Vous ne pouvez pas vous inviter vous-même.',
-  too_many: 'Limite de 50 personnes atteinte.',
-  not_business: 'Le partage est réservé au mode entreprise.',
+  too_many: 'Limite de personnes atteinte pour ton abonnement.',
+  not_business: 'Le partage est réservé aux abonnés (niveau Plus ou Entreprise).',
 };
 
 /**

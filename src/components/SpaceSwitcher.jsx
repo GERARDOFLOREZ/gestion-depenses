@@ -12,7 +12,8 @@ const LEAVE_SPACE = '__leave__';
 
 // Petit menu dans l'en-tête : choisir son espace, en créer, renommer ou supprimer un espace.
 function SpaceSwitcher({ className = '' }) {
-  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace, business } = useSpace();
+  const { spaces, spaceId, currentSpace, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace, business, can, canCreateSpace, spaceLimit } = useSpace();
+  const canShare = business || can('sharedSpaces');
   const [sharing, setSharing] = useState(false);
   // L'espace perso ne peut être ni renommé, ni supprimé, ni partagé ; un espace partagé avec moi, je peux le quitter.
   const isCustom = currentSpace?.kind === 'custom' && currentSpace?.role === 'owner';
@@ -22,6 +23,10 @@ function SpaceSwitcher({ className = '' }) {
     const value = e.target.value;
 
     if (value === NEW_SPACE) {
+      if (!business && !canCreateSpace) {
+        window.alert(t('Tu as atteint la limite de {count} espaces de ton abonnement. Passe à un niveau supérieur pour en créer d’autres.', { count: spaceLimit }));
+        return;
+      }
       const name = window.prompt(business ? t('Nom de la nouvelle activité (ex. Boulangerie Centre)') : t('Nom du nouvel espace'));
       if (!name || !name.trim()) return;
       const { error } = await createSpace(name, { activity: business });
@@ -73,13 +78,13 @@ function SpaceSwitcher({ className = '' }) {
           <option key={s.id} value={s.id}>{spaceLabel(s)}</option>
         ))}
         <option value={NEW_SPACE}>＋ {business ? t('Créer une activité') : t('Créer un espace')}</option>
-        {isCustom && business && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
+        {isCustom && canShare && <option value={SHARE_SPACE}>👥 {t('Partager cet espace')}</option>}
         {isShared && <option value={LEAVE_SPACE}>↩ {t('Quitter cet espace')}</option>}
         {isCustom && <option value={RENAME_SPACE}>✎ {t('Renommer cet espace')}</option>}
         {isCustom && <option value={DELETE_SPACE}>🗑 {t('Supprimer cet espace')}</option>}
       </select>
     </label>
-    {sharing && isCustom && business && <MembersPanel space={currentSpace} onClose={() => setSharing(false)} />}
+    {sharing && isCustom && canShare && <MembersPanel space={currentSpace} onClose={() => setSharing(false)} />}
     </>
   );
 }

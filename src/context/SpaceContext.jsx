@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../hooks/useAuth';
-import { BUSINESS_TEASER_PUBLIC } from '../data/plans';
+import { BUSINESS_TEASER_PUBLIC, PLAN_LIMITS_ENFORCED, planAllows, planLimit } from '../data/plans';
 
 export const SpaceContext = createContext(null);
 
@@ -46,6 +46,7 @@ export function SpaceProvider({ children }) {
   const [loadedFor, setLoadedFor] = useState(null);
   const [error, setError] = useState(null);
   const [entitled, setEntitled] = useState(false);
+  const [plan, setPlan] = useState('gratuit');
   const [modeOn, setModeOn] = useState(true);
 
   const fetchSpaces = useCallback(async () => {
@@ -55,13 +56,15 @@ export function SpaceProvider({ children }) {
     // Active les invitations reçues par email (sans effet s'il n'y en a pas).
     await supabase.rpc('accept_my_invites');
 
-    const [{ data, error: err }, { data: memberships }, { data: plan }] = await Promise.all([
+    const [{ data, error: err }, { data: memberships }, { data: planRow }] = await Promise.all([
       supabase.from('spaces').select('*').order('created_at', { ascending: true }),
       supabase.from('space_members').select('space_id, role').eq('user_id', userId),
-      supabase.from('user_plans').select('business').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_plans').select('business, plan').eq('user_id', userId).maybeSingle(),
     ]);
     // « Mode entreprise » : activé à la main (puis par abonnement) ; absent = appli simple comme avant.
-    setEntitled(Boolean(plan?.business));
+    setEntitled(Boolean(planRow?.business));
+    // niveau effectif : un compte « entreprise » (business) l'est toujours ; sinon la colonne plan, gratuit par défaut
+    setPlan(planRow?.business ? 'entreprise' : planRow?.plan || 'gratuit');
     setModeOn(loadMode(userId));
 
     if (err) {
@@ -229,8 +232,18 @@ export function SpaceProvider({ children }) {
     if (perso) setSpaceId(perso.id);
   }, [spaces, setSpaceId]);
 
+  // Droits d'abonnement : can('fonction') et limite d'espaces. Les limites ne s'appliquent qu'une fois les abonnements ouverts.
+  const can = useCallback((feature) => planAllows(plan, feature), [plan]);
+  const ownedCount = useMemo(() => visibleSpaces.filter((s) => s.role === 'owner').length, [visibleSpaces]);
+  const spaceLimit = planLimit(plan, 'spaces');
+  const canCreateSpace = !PLAN_LIMITS_ENFORCED || spaceLimit === null || ownedCount < spaceLimit;
+
   const value = useMemo(
     () => ({
+      plan,
+      can,
+      spaceLimit,
+      canCreateSpace,
       spaces: visibleSpaces,
       currentSpace,
       spaceId,
@@ -255,7 +268,7 @@ export function SpaceProvider({ children }) {
       leaveSpace,
     }),
     [
-      visibleSpaces, currentSpace, spaceId, role, business, activities, inActivity, leaveActivity, entitled, showBusinessSwitch, setBusinessMode, userId, ready, error,
+      plan, can, spaceLimit, canCreateSpace, visibleSpaces, currentSpace, spaceId, role, business, activities, inActivity, leaveActivity, entitled, showBusinessSwitch, setBusinessMode, userId, ready, error,
       fetchSpaces, setSpaceId, createSpace, renameSpace, deleteSpace, leaveSpace,
     ]
   );
