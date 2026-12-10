@@ -1860,3 +1860,6 @@ select:not(.lang-select select, .currency-selector select) option:checked { back
 .mfa-box button { padding: 0.6rem 1rem; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--green-600), var(--green-700)); color: #fff; font-weight: 600; cursor: pointer; }
 .mfa-box button:disabled { opacity: 0.55; cursor: not-allowed; }
 .mfa-box input[type="text"], .mfa-box input:not([type]), .mfa-box input[inputmode] { width: 100%; }
+.trash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trash-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(128,128,128,.12)); }
+.trash-box { max-width: 640px; }
