@@ -7,15 +7,15 @@ import { t } from '../i18n';
 
 const PAGE = 50;
 const TABLES = {
-  expenses: 'Dépenses', incomes: 'Revenus', cash_closings: 'Caisse du jour', suppliers: 'Fournisseurs', products: 'Produits',
+  expenses: 'Dépenses', incomes: 'Revenus', cash_closings: 'Caisse du jour', suppliers: 'Fournisseurs', products: 'Produits', space_transfers: 'Virements entre espaces',
 };
 const FIELDS = {
   label: 'Libellé', amount: 'Montant', date: 'Date', category: 'Catégorie', status: 'Statut', name: 'Nom', price: 'Prix',
   phone: 'Téléphone', note: 'Note', counted: 'Compté', expected: 'Attendu', receipt_path: 'Justificatif',
   supplier_id: 'Fournisseur', account_id: 'Compte', quantity: 'Quantité', product_id: 'Produit',
-  amount_min: 'Montant min.', amount_max: 'Montant max.', date_mode: 'Type de date',
+  amount_min: 'Montant min.', amount_max: 'Montant max.', date_mode: 'Type de date', kind: 'Type', to_amount: 'Montant reçu',
 };
-const ID_FIELDS = ['supplier_id', 'account_id', 'product_id', 'receipt_path'];
+const ID_FIELDS = ['supplier_id', 'account_id', 'product_id', 'receipt_path', 'from_space_id', 'to_space_id', 'from_account_id', 'to_account_id'];
 const ACTIONS = { insert: '➕', update: '✏️', delete: '🗑️' };
 
 const clean = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
@@ -25,6 +25,7 @@ function summary(row) {
   const r = row.new_row || row.old_row || {};
   if (row.table_name === 'cash_closings') return `${r.date} — ${t('compté')} ${clean(r.counted)} / ${t('attendu')} ${clean(r.expected)}`;
   if (row.table_name === 'suppliers') return clean(r.name);
+  if (row.table_name === 'space_transfers') return `${clean(r.date)} — ${clean(r.amount)}${r.note ? ` — ${r.note}` : ''}`;
   if (row.table_name === 'products') return `${clean(r.name)} — ${clean(r.price)}`;
   return `${clean(r.label)} — ${clean(r.amount)}`;
 }
