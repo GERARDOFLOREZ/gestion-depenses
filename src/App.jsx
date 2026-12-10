@@ -39,6 +39,8 @@ import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
 import SecurityPage from './components/SecurityPage';
+import TrashPage from './components/TrashPage';
+import ExportPage from './components/ExportPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
@@ -311,6 +313,8 @@ function Shell({
         )}
 
         {activeTab === 'reserves' && inActivity && <section className="tab-panel"><ReservesPage /></section>}
+        {activeTab === 'trash' && can('trash') && <section className="tab-panel"><TrashPage /></section>}
+        {activeTab === 'export' && can('exports') && <section className="tab-panel"><ExportPage /></section>}
         {activeTab === 'security' && can('security') && <section className="tab-panel"><SecurityPage /></section>}
         {activeTab === 'goals' && <section className="tab-panel"><GoalsPage /></section>}
         {activeTab === 'recurring' && <section className="tab-panel"><RecurringPage /></section>}

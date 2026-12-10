@@ -27,6 +27,8 @@ export const MENU_GROUPS = [
     items: [
       { id: 'categories', icon: '🏷️', label: 'Catégories' },
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
+      { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
+      { id: 'export', icon: '💾', label: 'Export des données', feature: 'exports' },
     ],
   },
 ];
@@ -85,6 +87,8 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'history', icon: '🕘', label: 'Historique', owner: true },
       { id: 'categories', icon: '🏷️', label: 'Catégories' },
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
+      { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
+      { id: 'export', icon: '💾', label: 'Export des données', feature: 'exports' },
     ],
   },
 ];

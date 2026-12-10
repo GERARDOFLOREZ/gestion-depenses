@@ -18,7 +18,8 @@ export const FEATURES = {
   spaceTransfers: 'plus', // virement entre espaces
   exports: 'plus', // exports Excel / PDF
   receiptPhotos: 'plus', // photo du reçu (quota mensuel, voir LIMITS)
-  security: 'plus', // double authentification, sauvegardes
+  security: 'plus', // double authentification
+  trash: 'plus', // corbeille (30 jours)
   history: 'entreprise', // historique des modifications
   businessMode: 'entreprise', // caisse, ventes, clients, fournisseurs, réserves…
 };
