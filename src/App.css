@@ -1857,3 +1857,6 @@ select:not(.lang-select select, .currency-selector select) option:checked { back
 .mfa-codes { list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-family: monospace; font-size: 1.05rem; border-radius: 8px; background: var(--surface-2, rgba(128,128,128,.15)); }
 .mfa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .mfa-check { display: flex; gap: 8px; align-items: center; }
+.mfa-box button { padding: 0.6rem 1rem; border: none; border-radius: 10px; background: linear-gradient(135deg, var(--green-600), var(--green-700)); color: #fff; font-weight: 600; cursor: pointer; }
+.mfa-box button:disabled { opacity: 0.55; cursor: not-allowed; }
+.mfa-box input[type="text"], .mfa-box input:not([type]), .mfa-box input[inputmode] { width: 100%; }
