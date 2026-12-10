@@ -12,6 +12,7 @@ import { LanguageProvider } from './context/LanguageContext.jsx';
 import { ViewProvider } from './context/ViewContext.jsx';
 import { SpaceProvider } from './context/SpaceContext.jsx';
 import SpaceGate from './components/SpaceGate.jsx';
+import MfaGate from './components/MfaGate.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')).render(
       <SpaceProvider>
       <CurrencyProvider>
         <SpaceGate>
+        <MfaGate>
         <ExpenseProvider>
           <IncomeProvider>
             <BudgetProvider>
@@ -31,6 +33,7 @@ createRoot(document.getElementById('root')).render(
             </BudgetProvider>
           </IncomeProvider>
         </ExpenseProvider>
+        </MfaGate>
         </SpaceGate>
       </CurrencyProvider>
       </SpaceProvider>

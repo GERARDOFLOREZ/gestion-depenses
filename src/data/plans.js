@@ -34,3 +34,7 @@ export const planAllows = (plan, feature) => planRank(plan) >= planRank(FEATURES
 export const planLimit = (plan, key) => (LIMITS[key] ? LIMITS[key][plan] ?? null : null);
 // Niveau minimum demandé par une fonction (pour écrire « Réservé à Plus »)
 export const minPlanFor = (feature) => FEATURES[feature] || 'entreprise';
+
+// Double authentification (2FA) : obligatoire pour les niveaux qui donnent « security » (Plus, Entreprise), juste après
+// l'abonnement. À true seulement au lancement des abonnements ; d'ici là, elle est facultative (page « Sécurité »).
+export const MFA_ENFORCED = false;

@@ -24,7 +24,10 @@ export const MENU_GROUPS = [
   },
   {
     title: 'Réglages',
-    items: [{ id: 'categories', icon: '🏷️', label: 'Catégories' }],
+    items: [
+      { id: 'categories', icon: '🏷️', label: 'Catégories' },
+      { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
+    ],
   },
 ];
 
@@ -43,6 +46,7 @@ export const BUSINESS_GROUP_MENU = [
       { id: 'g-accounts', icon: '🏦', label: 'Comptes' },
     ],
   },
+  { title: 'Réglages', items: [{ id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' }] },
 ];
 
 export const BUSINESS_ACTIVITY_MENU = [
@@ -80,6 +84,7 @@ export const BUSINESS_ACTIVITY_MENU = [
     items: [
       { id: 'history', icon: '🕘', label: 'Historique', owner: true },
       { id: 'categories', icon: '🏷️', label: 'Catégories' },
+      { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
     ],
   },
 ];

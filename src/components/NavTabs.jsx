@@ -49,7 +49,7 @@ function NavTabs({ groups, activeTab, onTabChange, open, onClose, onTour, tourPe
         {groups.map((group) => (
           <div key={group.title} className="side-group">
             <p className="side-group-title">{t(group.title)}</p>
-            {group.items.filter((item) => !item.owner || mode?.owner).map((item) => (
+            {group.items.filter((item) => (!item.owner || mode?.owner) && (!item.feature || mode?.can?.(item.feature))).map((item) => (
               <button
                 key={item.id}
                 type="button"

@@ -1847,3 +1847,13 @@ select:not(.lang-select select, .currency-selector select) option:checked { back
 .group-choose select { width: 100%; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
 
 .required-hint { color: var(--red); font-weight: 700; font-size: 0.85em; }
+
+/* Double sécurité (2FA) */
+.mfa-box { max-width: 460px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.mfa-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.mfa-qr { align-self: center; background: #fff; padding: 8px; border-radius: 8px; }
+.mfa-secret { align-self: center; word-break: break-all; text-align: center; padding: 6px 10px; border-radius: 6px; background: var(--surface-2, rgba(128,128,128,.15)); }
+.mfa-secret-label { text-align: center; }
+.mfa-codes { list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-family: monospace; font-size: 1.05rem; border-radius: 8px; background: var(--surface-2, rgba(128,128,128,.15)); }
+.mfa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mfa-check { display: flex; gap: 8px; align-items: center; }

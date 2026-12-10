@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { t } from '../i18n';
 import LanguageSelector from './LanguageSelector';
+import { passwordProblem } from '../utils/password';
 
 function ResetPasswordForm() {
   const { updatePassword } = useAuth();
@@ -13,7 +14,7 @@ function ResetPasswordForm() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) return setError(t('Le mot de passe doit contenir au moins 6 caractères.'));
+    if (passwordProblem(password)) return setError(t('Le mot de passe doit contenir au moins 8 caractères, avec des lettres, des chiffres et des symboles (ex. ! ? # @).'));
     if (password !== confirm) return setError(t('Les deux mots de passe ne correspondent pas.'));
     setLoading(true);
     const { error: err } = await updatePassword(password);
