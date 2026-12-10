@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { t } from '../i18n';
 import LanguageSelector from './LanguageSelector';
+import { passwordProblem } from '../utils/password';
 
 function AuthForm({ onLegal }) {
   const { signUp, signIn, resetPassword } = useAuth();
@@ -40,8 +41,8 @@ function AuthForm({ onLegal }) {
       setError(t('Email et mot de passe sont obligatoires.'));
       return;
     }
-    if (password.length < 6) {
-      setError(t('Le mot de passe doit contenir au moins 6 caractères.'));
+    if (mode === 'signup' && passwordProblem(password)) {
+      setError(t('Le mot de passe doit contenir au moins 8 caractères, avec des lettres, des chiffres et des symboles (ex. ! ? # @).'));
       return;
     }
 
@@ -95,7 +96,7 @@ function AuthForm({ onLegal }) {
             id="auth-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={t('Au moins 6 caractères')}
+            placeholder={isSignUp ? t('8 caractères : lettres, chiffres, symboles') : t('Mot de passe')}
             autoComplete={isSignUp ? 'new-password' : 'current-password'}
           />
         </div>

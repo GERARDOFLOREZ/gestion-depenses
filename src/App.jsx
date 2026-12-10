@@ -38,6 +38,7 @@ import SpaceSwitcher from './components/SpaceSwitcher';
 import GuidedTour from './components/GuidedTour';
 import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
+import SecurityPage from './components/SecurityPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
@@ -162,7 +163,7 @@ function Shell({
 
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
-  const { spaces, currentSpace, canWrite, isOwner, business, inActivity, entitled, showBusinessSwitch, setBusinessMode } = useSpace();
+  const { spaces, currentSpace, canWrite, isOwner, business, inActivity, entitled, showBusinessSwitch, setBusinessMode, can } = useSpace();
   const scope = business ? (inActivity ? 'activity' : 'group') : 'normal';
   const groupView = scope === 'group';
   const current = getMenuItem(activeTab, scope);
@@ -197,6 +198,7 @@ function Shell({
           entitled,
           on: business,
           owner: isOwner,
+          can,
           onToggle: () => (entitled
             ? setBusinessMode(!business)
             : window.alert(t("Le mode entreprise est inclus dans l'abonnement Entreprise. Bientôt disponible."))),
@@ -309,6 +311,7 @@ function Shell({
         )}
 
         {activeTab === 'reserves' && inActivity && <section className="tab-panel"><ReservesPage /></section>}
+        {activeTab === 'security' && can('security') && <section className="tab-panel"><SecurityPage /></section>}
         {activeTab === 'goals' && <section className="tab-panel"><GoalsPage /></section>}
         {activeTab === 'recurring' && <section className="tab-panel"><RecurringPage /></section>}
         {activeTab === 'debts' && <section className="tab-panel"><DebtsPage /></section>}
