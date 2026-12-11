@@ -1863,3 +1863,5 @@ select:not(.lang-select select, .currency-selector select) option:checked { back
 .trash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .trash-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(128,128,128,.12)); }
 .trash-box { max-width: 640px; }
+.correction-form-row { list-style: none; }
+.correction-form { max-width: none; }

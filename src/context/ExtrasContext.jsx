@@ -23,12 +23,14 @@ export function ExtrasProvider({ children }) {
   const provisions = useSupabaseTable('provisions', { orderBy: 'date', ascending: true });
   const profitReserves = useSupabaseTable('profit_reserves', { orderBy: 'date', ascending: true });
   const fundRules = useSupabaseTable('fund_rules', { orderBy: 'created_at', ascending: true });
+  const periodClosings = useSupabaseTable('period_closings', { orderBy: 'month', ascending: true });
+  const closingEvents = useSupabaseTable('closing_events', { orderBy: 'created_at' });
   const spaceTransfers = useSpaceTransfers();
   const installments = useSupabaseTable('debt_installments', { orderBy: 'due_date', ascending: true });
 
   return (
     <ExtrasContext.Provider
-      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings, products, suppliers, customers, installments, fixedAssets, provisions, profitReserves, fundRules, spaceTransfers }}
+      value={{ accounts, transfers, goals, recurring, customCategories, debts, debtPayments, cashClosings, products, suppliers, customers, installments, fixedAssets, provisions, profitReserves, fundRules, spaceTransfers, periodClosings, closingEvents }}
     >
       {children}
     </ExtrasContext.Provider>

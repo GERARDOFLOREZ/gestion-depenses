@@ -85,6 +85,7 @@ export const BUSINESS_ACTIVITY_MENU = [
     title: 'Contrôle',
     items: [
       { id: 'history', icon: '🕘', label: 'Historique', owner: true },
+      { id: 'closing', icon: '🔒', label: 'Clôture de mois', owner: true },
       { id: 'categories', icon: '🏷️', label: 'Catégories' },
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
       { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
