@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { useIncomes } from '../hooks/useIncomes';
+import { useClosings } from '../hooks/useClosings';
+import CorrectionForm from './CorrectionForm';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
 import { formatAmountOrRange, formatAmount, formatDate } from '../utils/formatters';
@@ -10,6 +13,9 @@ function IncomeItem({ income, onEdit }) {
   const { getRowCurrency, getAccount } = useAccounts();
   const { getIncomeCategory } = useCategories();
   const credit = useCredit();
+  const { isClosed } = useClosings();
+  const locked = isClosed(income.date);
+  const [correcting, setCorrecting] = useState(false);
   const st = credit.statusOf(income);
   const currency = getRowCurrency(income);
   const category = getIncomeCategory(income.category);
@@ -25,6 +31,7 @@ function IncomeItem({ income, onEdit }) {
   };
 
   return (
+    <>
     <li className="expense-item">
       <span
         className="expense-category-badge"
@@ -46,6 +53,16 @@ function IncomeItem({ income, onEdit }) {
         + {formatAmountOrRange(income, currency)}
       </span>
 
+      {locked ? (
+        income.account_id && !income.on_credit ? (
+          <button type="button" className="expense-edit-btn" onClick={() => setCorrecting(!correcting)} aria-label={t('Corriger {label}', { label: income.label })} title={t('Mois clôturé : ajouter une correction')}>
+            🔒✏️
+          </button>
+        ) : (
+          <span className="expense-edit-btn" title={t('Mois clôturé')} aria-label={t('Mois clôturé')}>🔒</span>
+        )
+      ) : (
+        <>
       <button
         className="expense-edit-btn"
         onClick={() => onEdit(income)}
@@ -61,7 +78,11 @@ function IncomeItem({ income, onEdit }) {
       >
         🗑️
       </button>
+        </>
+      )}
     </li>
+    {correcting && <CorrectionForm kind="income" row={income} onClose={() => setCorrecting(false)} />}
+    </>
   );
 }
 

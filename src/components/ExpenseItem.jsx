@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { useExpenses } from '../hooks/useExpenses';
+import { useClosings } from '../hooks/useClosings';
+import CorrectionForm from './CorrectionForm';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
 import { useSpace } from '../hooks/useSpace';
@@ -14,6 +17,9 @@ function ExpenseItem({ expense, onEdit }) {
   const { getExpenseCategory } = useCategories();
   const { business } = useSpace();
   const { suppliers } = useExtras();
+  const { isClosed } = useClosings();
+  const locked = isClosed(expense.date);
+  const [correcting, setCorrecting] = useState(false);
   const supplier = business && expense.supplier_id ? suppliers.rows.find((x) => x.id === expense.supplier_id) : null;
   const credit = useCredit();
   const st = credit.statusOf(expense);
@@ -31,6 +37,7 @@ function ExpenseItem({ expense, onEdit }) {
   };
 
   return (
+    <>
     <li className="expense-item">
       <span
         className="expense-category-badge"
@@ -62,22 +69,36 @@ function ExpenseItem({ expense, onEdit }) {
         </button>
       )}
 
-      <button
-        className="expense-edit-btn"
-        onClick={() => onEdit(expense)}
-        aria-label={t('Modifier {label}', { label: expense.label })}
-      >
-        ✏️
-      </button>
+      {locked ? (
+        expense.account_id && !expense.on_credit ? (
+          <button type="button" className="expense-edit-btn" onClick={() => setCorrecting(!correcting)} aria-label={t('Corriger {label}', { label: expense.label })} title={t('Mois clôturé : ajouter une correction')}>
+            🔒✏️
+          </button>
+        ) : (
+          <span className="expense-edit-btn" title={t('Mois clôturé')} aria-label={t('Mois clôturé')}>🔒</span>
+        )
+      ) : (
+        <>
+        <button
+          className="expense-edit-btn"
+          onClick={() => onEdit(expense)}
+          aria-label={t('Modifier {label}', { label: expense.label })}
+        >
+          ✏️
+        </button>
 
-      <button
-        className="expense-delete-btn"
-        onClick={handleDelete}
-        aria-label={t('Supprimer {label}', { label: expense.label })}
-      >
-        🗑️
-      </button>
+        <button
+          className="expense-delete-btn"
+          onClick={handleDelete}
+          aria-label={t('Supprimer {label}', { label: expense.label })}
+        >
+          🗑️
+        </button>
+        </>
+      )}
     </li>
+    {correcting && <CorrectionForm kind="expense" row={expense} onClose={() => setCorrecting(false)} />}
+    </>
   );
 }
 

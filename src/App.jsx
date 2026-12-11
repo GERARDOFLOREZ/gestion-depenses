@@ -40,6 +40,7 @@ import TourWelcome from './components/TourWelcome';
 import CashDayPage from './components/CashDayPage';
 import SecurityPage from './components/SecurityPage';
 import TrashPage from './components/TrashPage';
+import ClosingPage from './components/ClosingPage';
 import ExportPage from './components/ExportPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
@@ -296,6 +297,7 @@ function Shell({
 
         {activeTab === 'suppliers' && inActivity && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
 
+        {activeTab === 'closing' && inActivity && <section className="tab-panel"><ClosingPage /></section>}
         {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
         {activeTab === 'customers' && inActivity && <section className="tab-panel"><CustomersPage onDebts={() => setActiveTab('debts')} /></section>}
