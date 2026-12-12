@@ -20,7 +20,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare sp public.spaces; v_space uuid; protect boolean := false;
 begin
   new.protected_until := null;
-  v_space := case when tg_table_name = 'space_transfers' then new.from_space_id else new.space_id end;
+  v_space := (case when tg_table_name = 'space_transfers' then to_jsonb(new)->>'from_space_id' else to_jsonb(new)->>'space_id' end)::uuid;
   select * into sp from public.spaces where id = v_space;
   if sp.id is null or not private.is_business(sp.user_id) then return new; end if;
   if tg_table_name in ('debt_payments', 'space_transfers') then
@@ -48,7 +48,7 @@ declare v_space uuid;
 begin
   -- opérations d'administration (pas d'utilisateur connecté) et suppression d'espace : pas de blocage
   if (select auth.uid()) is null then return coalesce(new, old); end if;
-  v_space := case when tg_table_name = 'space_transfers' then old.from_space_id else old.space_id end;
+  v_space := (case when tg_table_name = 'space_transfers' then to_jsonb(old)->>'from_space_id' else to_jsonb(old)->>'space_id' end)::uuid;
   if not exists (select 1 from public.spaces where id = v_space) then return coalesce(new, old); end if;
   if not private.is_frozen(old.protected_until, old.created_at) then
     if tg_op = 'UPDATE' then new.protected_until := old.protected_until; end if;

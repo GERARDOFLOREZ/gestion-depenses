@@ -5,6 +5,7 @@ import { useExtras } from '../hooks/useExtras';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
+import { isFrozen } from '../utils/protection';
 import { t } from '../i18n';
 
 const KINDS = {
@@ -160,7 +161,9 @@ function SpaceTransferForm() {
                       </p>
                       <p className={out ? 'balance-expense-text' : 'balance-income-text'}><strong>{out ? '−' : '+'} {formatAmount(Number(out ? x.amount : x.to_amount), cur)}</strong></p>
                     </div>
-                    <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Supprimer ce virement ? Les deux soldes seront remis comme avant.')) && spaceTransfers.remove(x.id)} aria-label={t('Supprimer le virement')}>🗑️</button>
+                    {isFrozen(x)
+                      ? <span className="expense-edit-btn" title={t('Virement protégé : il ne peut plus être supprimé')} aria-label={t('Virement protégé')}>🛡️</span>
+                      : <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Supprimer ce virement ? Les deux soldes seront remis comme avant.')) && spaceTransfers.remove(x.id)} aria-label={t('Supprimer le virement')}>🗑️</button>}
                   </div>
                 </li>
               );

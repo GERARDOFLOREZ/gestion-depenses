@@ -7,6 +7,7 @@ import { CURRENCIES, getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import DbNotice from './DbNotice';
 import { useSpace } from '../hooks/useSpace';
+import { isFrozen } from '../utils/protection';
 import { t } from '../i18n';
 
 function PlanEditor({ debt, lines, currency, onSave, onClose }) {
@@ -118,7 +119,9 @@ function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemo
           {payments.map((p) => (
             <li key={p.id}>
               <span>{formatDate(p.date)} · {formatAmount(Number(p.amount), currency)} · {accounts.find((a) => a.id === p.account_id)?.name || '—'}</span>
-              <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Annuler ce règlement ?')) && onUndo(debt, p)} aria-label={t('Annuler ce règlement')}>↩️</button>
+              {isFrozen(p)
+                ? <span className="expense-edit-btn" title={t('Règlement protégé : il ne peut plus être annulé')} aria-label={t('Règlement protégé')}>🛡️</span>
+                : <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Annuler ce règlement ?')) && onUndo(debt, p)} aria-label={t('Annuler ce règlement')}>↩️</button>}
             </li>
           ))}
         </ul>
