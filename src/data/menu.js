@@ -86,6 +86,7 @@ export const BUSINESS_ACTIVITY_MENU = [
     items: [
       { id: 'history', icon: '🕘', label: 'Historique', owner: true },
       { id: 'closing', icon: '🔒', label: 'Clôture de mois', owner: true },
+      { id: 'archive', icon: '🗄️', label: "Archive d'exercice", owner: true, feature: 'exports' },
       { id: 'categories', icon: '🏷️', label: 'Catégories' },
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
       { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
