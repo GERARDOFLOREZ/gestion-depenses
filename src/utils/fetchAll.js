@@ -14,7 +14,7 @@ export const fetchSpaceTransfers = (supabase, list, { kind, since } = {}) =>
   fetchAll(() => {
     let q = supabase
       .from('space_transfers')
-      .select('id, from_space_id, to_space_id, from_account_id, to_account_id, amount, to_amount, date, kind')
+      .select('id, from_space_id, to_space_id, from_account_id, to_account_id, amount, to_amount, date, kind, cancels')
       .or(`from_space_id.in.(${list.join(',')}),to_space_id.in.(${list.join(',')})`);
     if (kind) q = q.eq('kind', kind);
     if (since) q = q.gte('date', since);
