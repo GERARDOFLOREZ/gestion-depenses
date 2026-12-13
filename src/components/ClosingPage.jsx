@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
 import { useClosings } from '../hooks/useClosings';
 import { useSpace } from '../hooks/useSpace';
 import { formatMonthLabel } from '../utils/formatters';
@@ -21,9 +22,23 @@ function lastMonths() {
 /** Clôture de mois : un mois clôturé est verrouillé (plus de modification ni de suppression). Correction = nouvelle ligne. */
 function ClosingPage() {
   const { closedMonths, events, close, reopen } = useClosings();
-  const { isOwner } = useSpace();
+  const { isOwner, currentSpace, reload } = useSpace();
+  const [threshold, setThreshold] = useState(currentSpace?.protect_threshold ?? '');
+  const [years, setYears] = useState(currentSpace?.retention_years ?? 3);
+  const [saved, setSaved] = useState('');
   const [error, setError] = useState('');
   const months = useMemo(() => lastMonths(), []);
+
+  const saveProtection = async () => {
+    setError(''); setSaved('');
+    const raw = String(threshold).replace(',', '.').trim();
+    const value = raw === '' ? null : Number(raw);
+    if (value !== null && !(value > 0)) { setError(t('Saisis un seuil supérieur à 0, ou laisse vide.')); return; }
+    const { error: err } = await supabase.from('spaces').update({ protect_threshold: value, retention_years: Number(years) }).eq('id', currentSpace.id);
+    if (err) { setError(err.message); return; }
+    await reload();
+    setSaved(t('Réglage enregistré ✓'));
+  };
 
   const doClose = async (m) => {
     if (!window.confirm(t('Clôturer {month} ? Les opérations de ce mois ne pourront plus être modifiées ni supprimées. Pour corriger une erreur, tu ajouteras une écriture de correction (ou tu rouvriras le mois avec un motif).', { month: formatMonthLabel(m) }))) return;
@@ -66,6 +81,24 @@ function ClosingPage() {
           );
         })}
       </ul>
+      {isOwner && (
+        <>
+          <h3>🛡️ {t('Pièces protégées')}</h3>
+          <p>{t("Les règlements, les virements (dont le salaire du patron) et les dépenses au-dessus du seuil ne peuvent plus être supprimés ni modifiés 24 h après leur saisie, pendant la durée choisie. Leur justificatif non plus. Le réglage ne change que les futures saisies.")}</p>
+          <div className="form-group">
+            <label htmlFor="protect-threshold">{t('Seuil des dépenses protégées (vide = aucun)')}</label>
+            <input id="protect-threshold" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label htmlFor="protect-years">{t('Durée de conservation')}</label>
+            <select id="protect-years" value={years} onChange={(e) => setYears(e.target.value)}>
+              {[1, 3, 5, 10].map((y) => <option key={y} value={y}>{t('{n} an(s)', { n: y })}</option>)}
+            </select>
+          </div>
+          {saved && <p className="form-info">{saved}</p>}
+          <button type="button" onClick={saveProtection}>{t('Enregistrer')}</button>
+        </>
+      )}
       {events.length > 0 && (
         <>
           <h3>{t('Journal')}</h3>

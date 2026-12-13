@@ -5,6 +5,7 @@ import { useExtras } from '../hooks/useExtras';
 import { getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { spaceLabel } from '../utils/spaces';
+import { isFrozen } from '../utils/protection';
 import { t } from '../i18n';
 
 const KINDS = {
@@ -73,6 +74,15 @@ function SpaceTransferForm() {
     setError('');
   };
 
+  const cancelTransfer = async (x) => {
+    if (!window.confirm(t("Annuler ce virement ? Un virement inverse sera ajouté (le virement d'origine reste visible).") )) return;
+    const { error: err } = await spaceTransfers.add({
+      from_space_id: x.to_space_id, to_space_id: x.from_space_id, from_account_id: x.to_account_id, to_account_id: x.from_account_id,
+      amount: x.to_amount, to_amount: x.amount, date: getTodayISO(), kind: x.kind, cancels: x.id,
+      note: `${t('Annulation')}${x.note ? ` : ${x.note}` : ''}`.slice(0, 200),
+    });
+    if (err) window.alert(t("Impossible d'ajouter l'écriture d'annulation."));
+  };
   const nameOf = (id) => spaceLabel(mine.find((s) => s.id === id)) || '—';
   const accName = (id) => accounts.find((a) => a.id === id)?.name || '—';
 
@@ -154,13 +164,15 @@ function SpaceTransferForm() {
                 <li key={x.id} className="goal-card">
                   <div className="goal-head">
                     <div>
-                      <p className="expense-label">{KIND_ICON[x.kind]} {t(KINDS[x.kind])}</p>
+                      <p className="expense-label" style={spaceTransfers.rows.some((y) => y.cancels === x.id) ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{x.cancels ? '↩️ ' : ''}{KIND_ICON[x.kind]} {t(KINDS[x.kind])}{x.cancels ? ` — ${t('Annulation')}` : ''}{spaceTransfers.rows.some((y) => y.cancels === x.id) ? ` — ${t('annulé')}` : ''}</p>
                       <p className="expense-date">
                         {formatDate(x.date)} · {out ? `→ ${nameOf(x.to_space_id)}` : `← ${nameOf(x.from_space_id)}`} · {accName(out ? x.from_account_id : x.to_account_id)}{x.note ? ` · ${x.note}` : ''}
                       </p>
                       <p className={out ? 'balance-expense-text' : 'balance-income-text'}><strong>{out ? '−' : '+'} {formatAmount(Number(out ? x.amount : x.to_amount), cur)}</strong></p>
                     </div>
-                    <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Supprimer ce virement ? Les deux soldes seront remis comme avant.')) && spaceTransfers.remove(x.id)} aria-label={t('Supprimer le virement')}>🗑️</button>
+                    {!x.cancels && !spaceTransfers.rows.some((y) => y.cancels === x.id) && isFrozen(x)
+                      ? <button type="button" className="expense-delete-btn" onClick={() => cancelTransfer(x)} aria-label={t('Annuler le virement')} title={t('Écriture d’annulation')}>🛡️↩️</button>
+                      : !spaceTransfers.rows.some((y) => y.cancels === x.id) && !isFrozen(x) && <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Supprimer ce virement ? Les deux soldes seront remis comme avant.')) && spaceTransfers.remove(x.id)} aria-label={t('Supprimer le virement')}>🗑️</button>}
                   </div>
                 </li>
               );

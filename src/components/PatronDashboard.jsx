@@ -44,8 +44,8 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
         ]);
         if (off) return;
         // Le salaire du patron (virement vers son espace perso) est une charge de l'activité qui le verse
-        const salaryRows = salaries.filter((x) => list.includes(x.from_space_id)).map((x) => ({
-          id: `sal-${x.id}`, space_id: x.from_space_id, account_id: x.from_account_id, amount: x.amount, date: x.date,
+        const salaryRows = salaries.filter((x) => (x.cancels ? list.includes(x.to_space_id) : list.includes(x.from_space_id))).map((x) => ({
+          id: `sal-${x.id}`, space_id: x.cancels ? x.to_space_id : x.from_space_id, account_id: x.cancels ? x.to_account_id : x.from_account_id, amount: x.cancels ? -Number(x.to_amount) : x.amount, date: x.date,
           label: t('Salaire du patron'), status: 'done', supplier_id: null, on_credit: false, salary: true,
         }));
         const expenses = [...expenses0, ...salaryRows];

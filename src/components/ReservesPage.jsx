@@ -300,9 +300,10 @@ function ReservesPage() {
       if (code) bag(code).expenses += Number(r.amount);
     });
     // Salaire du patron versé par cette activité : une charge (en devise du compte qui paie)
-    spaceTransfers.rows.filter((x) => x.kind === 'salaire' && x.from_space_id === spaceId && inYear(x.date)).forEach((x) => {
-      const code = getRowCurrency({ account_id: x.from_account_id })?.code;
-      if (code) bag(code).salary += Number(x.amount);
+    // (une annulation de salaire est le virement inverse : elle retire la charge de l'activité qui l'avait versé)
+    spaceTransfers.rows.filter((x) => x.kind === 'salaire' && inYear(x.date) && (x.cancels ? x.to_space_id === spaceId : x.from_space_id === spaceId)).forEach((x) => {
+      const code = getRowCurrency({ account_id: x.cancels ? x.to_account_id : x.from_account_id })?.code;
+      if (code) bag(code).salary += x.cancels ? -Number(x.to_amount) : Number(x.amount);
     });
     fixedAssets.rows.forEach((a) => { bag(a.currency).assets += yearCharge(a, today); });
     provisions.rows.filter((p) => inYear(p.date)).forEach((p) => { bag(p.currency).provisions += Number(p.amount); });

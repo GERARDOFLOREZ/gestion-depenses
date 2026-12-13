@@ -7,6 +7,7 @@ import { CURRENCIES, getCurrencyByCode } from '../data/currencies';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import DbNotice from './DbNotice';
 import { useSpace } from '../hooks/useSpace';
+import { isFrozen } from '../utils/protection';
 import { t } from '../i18n';
 
 function PlanEditor({ debt, lines, currency, onSave, onClose }) {
@@ -47,7 +48,7 @@ function PlanEditor({ debt, lines, currency, onSave, onClose }) {
   );
 }
 
-function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemovePlan, onPay, onUndo, onDelete }) {
+function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemovePlan, onPay, onUndo, onCancelPayment, onDelete }) {
   const { business } = useSpace();
   const [value, setValue] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -115,12 +116,21 @@ function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemo
       {editing && <PlanEditor debt={debt} lines={plan} currency={currency} onSave={onSavePlan} onClose={() => setEditing(false)} />}
       {payments.length > 0 && (
         <ul className="debt-payments">
-          {payments.map((p) => (
-            <li key={p.id}>
-              <span>{formatDate(p.date)} · {formatAmount(Number(p.amount), currency)} · {accounts.find((a) => a.id === p.account_id)?.name || '—'}</span>
-              <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Annuler ce règlement ?')) && onUndo(debt, p)} aria-label={t('Annuler ce règlement')}>↩️</button>
-            </li>
-          ))}
+          {payments.map((p) => {
+            const cancelled = payments.some((x) => x.cancels === p.id);
+            const isCancel = Boolean(p.cancels);
+            return (
+              <li key={p.id} style={cancelled ? { opacity: 0.6, textDecoration: 'line-through' } : undefined}>
+                <span>
+                  {isCancel ? `↩️ ${t('Annulation')} · ` : ''}{formatDate(p.date)} · {formatAmount(Number(p.amount), currency)} · {accounts.find((a) => a.id === p.account_id)?.name || '—'}
+                  {cancelled ? ` · ${t('annulé')}` : ''}
+                </span>
+                {!cancelled && !isCancel && isFrozen(p)
+                  ? <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t("Annuler ce règlement ? Une écriture d'annulation sera ajoutée (le règlement d'origine reste visible).")) && onCancelPayment(debt, p)} aria-label={t('Annuler ce règlement')} title={t('Écriture d’annulation')}>🛡️↩️</button>
+                  : !cancelled && (!isFrozen(p)) && <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Annuler ce règlement ?')) && onUndo(debt, p)} aria-label={t('Annuler ce règlement')}>↩️</button>}
+              </li>
+            );
+          })}
         </ul>
       )}
       {!settled && (
@@ -219,6 +229,12 @@ function DebtsPage() {
     for (const o of installments.rows.filter((i) => i.debt_id === debt.id)) await installments.remove(o.id);
   };
 
+  const handleCancelPayment = async (debt, p) => {
+    const res = await debtPayments.add({ debt_id: debt.id, account_id: p.account_id, direction: p.direction, amount: -Number(p.amount), date: getTodayISO(), cancels: p.id });
+    if (res.error) { window.alert(t("Impossible d'ajouter l'écriture d'annulation.")); return; }
+    await debts.update(debt.id, { paid_amount: Math.max(0, Number(debt.paid_amount) - Number(p.amount)) });
+  };
+
   const handleUndo = async (debt, p) => {
     await debtPayments.remove(p.id);
     await debts.update(debt.id, { paid_amount: Math.max(0, Number(debt.paid_amount) - Number(p.amount)) });
@@ -292,7 +308,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owed}</h2>
           <ul className="expense-list">
-            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
+            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={debts.remove} />))}
           </ul>
         </>
       )}
@@ -300,7 +316,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owe}</h2>
           <ul className="expense-list">
-            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onDelete={debts.remove} />))}
+            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={debts.remove} />))}
           </ul>
         </>
       )}

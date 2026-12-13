@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useExpenses } from '../hooks/useExpenses';
 import { useClosings } from '../hooks/useClosings';
+import { isFrozen } from '../utils/protection';
 import CorrectionForm from './CorrectionForm';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
@@ -18,7 +19,7 @@ function ExpenseItem({ expense, onEdit }) {
   const { business } = useSpace();
   const { suppliers } = useExtras();
   const { isClosed } = useClosings();
-  const locked = isClosed(expense.date);
+  const locked = isClosed(expense.date) || isFrozen(expense);
   const [correcting, setCorrecting] = useState(false);
   const supplier = business && expense.supplier_id ? suppliers.rows.find((x) => x.id === expense.supplier_id) : null;
   const credit = useCredit();

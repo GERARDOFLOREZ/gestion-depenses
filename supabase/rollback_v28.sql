@@ -1,0 +1,10 @@
+drop trigger if exists check_transfer_cancel on public.space_transfers;
+drop function if exists private.check_transfer_cancel();
+drop trigger if exists check_payment_cancel on public.debt_payments;
+drop function if exists private.check_payment_cancel();
+delete from public.debt_payments where cancels is not null;
+delete from public.space_transfers where cancels is not null;
+alter table public.space_transfers drop column if exists cancels;
+alter table public.debt_payments drop column if exists cancels;
+alter table public.debt_payments drop constraint if exists debt_payments_amount_check;
+alter table public.debt_payments add constraint debt_payments_amount_check check (amount > 0);
