@@ -135,6 +135,7 @@ function EmployeesPage() {
     await sync();
   };
   const cancelPay = async (p) => {
+    if (!cancelReason.trim()) return setError(t('Le motif est obligatoire.'));
     const { error: err } = await supabase.rpc('cancel_payroll', { p_payroll: p.id, p_reason: cancelReason });
     if (err) return setError(errorText(err));
     setCancelFor(null); setCancelReason(''); setError('');
