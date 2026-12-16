@@ -15,7 +15,7 @@ Lire ce fichier en premier pour reprendre le travail sans rien refaire. Mis à j
 - Écrans : src/components/EmployeesPage.jsx (fiches, paie du mois, avances), menu « Employés et salaires » (owner:true) dans Achats, route dans App.jsx.
 
 ## Étapes restantes (cocher quand fini + commit + push)
-- [ ] E1 Catégories « Salaires » / « Charges sociales » réservées au mode entreprise (src/data/categories.js, useCategories.js) + traductions + test.
+- [x] E1 (FAIT, testé par cat.cjs) Catégories « Salaires » / « Charges sociales » réservées au mode entreprise (src/data/categories.js, useCategories.js) + traductions + test.
 - [ ] E2 Fiche « Dirigeant » (case is_owner) + paie du patron : choix du compte de destination (autres espaces du propriétaire), montant reçu si devises différentes, pas d'avances pour le dirigeant ; retirer « salaire » du select de SpaceTransferForm (déjà fait dans le code, à valider) + adapter vir.cjs (3 types) ; corriger l'erreur lint en trop dans EmployeesPage.jsx.
 - [ ] E3 Annulation de paie : champ motif obligatoire (inline), appel cancel_payroll(p_payroll, p_reason), paie annulée affichée barrée avec motif (« annulée le … »), possibilité de repayer le mois ; mention « correction (moins de 24 h) » vs « écritures d'annulation ».
 - [ ] E4 Vérification finale : régressions (biz credit plan res plans vir annul trf emp), lint 20, checker traductions, preview, rapport à Gérard, attendre « publie ».
@@ -24,4 +24,5 @@ Lire ce fichier en premier pour reprendre le travail sans rien refaire. Mis à j
 Temps 2 des salaires (bulletin PDF, congés, heures sup, cotisations à taux paramétrables), exports Excel/PDF, factures + TVA, stock/recettes, rapprochement bancaire, plusieurs sociétés, abonnement expiré lecture seule, RLS mfa_ok, restauration de sauvegarde, comptable (réserve légale, durée de conservation, taux de cotisations), fin de parcours.
 
 ## Journal
-- 2026-12-16 : plan en 4 étapes validé par Gérard ; v30 appliquée en base ; E1 à faire.
+- 2026-12-16 : plan en 4 étapes validé par Gérard ; v30 appliquée en base.
+- 2026-12-16 : E1 terminée (catégories visibles seulement en mode entreprise, traduction « Salaires »). Prochaine : E2. Tests de scénario dans le dossier scratchpad : emp.cjs, cat.cjs (à relancer après `vite build` vers /tmp/claude-0/dist-test servi sur le port 4173).
