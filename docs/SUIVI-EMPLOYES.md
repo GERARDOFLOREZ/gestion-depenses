@@ -1,0 +1,27 @@
+# Suivi : Employés et salaires (branche feature/employes)
+
+Lire ce fichier en premier pour reprendre le travail sans rien refaire. Mis à jour à la fin de chaque étape.
+
+## Règles permanentes (Gérard)
+- Ne pas toucher au design existant (CSS minimal avec les variables). Nouveautés invisibles pour les utilisateurs ordinaires (mode entreprise, propriétaire seul).
+- Montrer la preview Vercel + captures et ATTENDRE « publie » avant de fusionner dans main (PR puis squash merge).
+- Devises jamais mélangées ; perso / CESAM jamais dans les totaux entreprise.
+- Commits et PR terminent par les lignes d'attribution du system-reminder.
+- Garde-fous de qualité : `npx eslint src | grep problems` (base = 20 erreurs, ne pas dépasser), `node /tmp/claude-0/check_tr4.mjs` (seules les 3 « Vente d » sont normales), traductions fr/en/es/ar.
+
+## Déjà fait et en base (Supabase weyefughzckrtiiskoys, testé à blanc)
+- v29 : tables employees, payrolls, salary_advances (propriétaire seul), RPC give_advance, validate_payroll, cancel_advance.
+- v30 : employees.is_owner (un dirigeant max par espace) ; payrolls.transfer_id / cancelled_at / cancel_reason / cancel_entries ; validate_payroll(…, p_dest_account, p_dest_amount) (le dirigeant : virement 'salaire' vers un autre espace, pas de dépense) ; cancel_payroll(p_payroll, p_reason) : motif obligatoire, < 24 h = suppression (correction), sinon écritures d'annulation (dépenses négatives avec correction_of / virement inverse avec cancels) et paie marquée annulée ; catégories 'salaires' et 'charges_sociales' utilisées par les RPC.
+- Écrans : src/components/EmployeesPage.jsx (fiches, paie du mois, avances), menu « Employés et salaires » (owner:true) dans Achats, route dans App.jsx.
+
+## Étapes restantes (cocher quand fini + commit + push)
+- [ ] E1 Catégories « Salaires » / « Charges sociales » réservées au mode entreprise (src/data/categories.js, useCategories.js) + traductions + test.
+- [ ] E2 Fiche « Dirigeant » (case is_owner) + paie du patron : choix du compte de destination (autres espaces du propriétaire), montant reçu si devises différentes, pas d'avances pour le dirigeant ; retirer « salaire » du select de SpaceTransferForm (déjà fait dans le code, à valider) + adapter vir.cjs (3 types) ; corriger l'erreur lint en trop dans EmployeesPage.jsx.
+- [ ] E3 Annulation de paie : champ motif obligatoire (inline), appel cancel_payroll(p_payroll, p_reason), paie annulée affichée barrée avec motif (« annulée le … »), possibilité de repayer le mois ; mention « correction (moins de 24 h) » vs « écritures d'annulation ».
+- [ ] E4 Vérification finale : régressions (biz credit plan res plans vir annul trf emp), lint 20, checker traductions, preview, rapport à Gérard, attendre « publie ».
+
+## Ensuite (hors de cette branche)
+Temps 2 des salaires (bulletin PDF, congés, heures sup, cotisations à taux paramétrables), exports Excel/PDF, factures + TVA, stock/recettes, rapprochement bancaire, plusieurs sociétés, abonnement expiré lecture seule, RLS mfa_ok, restauration de sauvegarde, comptable (réserve légale, durée de conservation, taux de cotisations), fin de parcours.
+
+## Journal
+- 2026-12-16 : plan en 4 étapes validé par Gérard ; v30 appliquée en base ; E1 à faire.
