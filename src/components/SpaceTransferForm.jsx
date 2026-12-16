@@ -91,11 +91,12 @@ function SpaceTransferForm() {
       <form className="expense-form" onSubmit={submit}>
         <h2>{t('Virement entre espaces')}</h2>
         <p className="hint">{t('L’argent change de poche : aucun revenu ni aucune dépense n’est créé, ton bénéfice ne bouge pas.')}</p>
+        {business && <p className="hint">{t('Le salaire du patron se verse depuis « Employés et salaires » (fiche « dirigeant »).')}</p>}
         {error && <p className="form-error">{error}</p>}
         <div className="form-group">
           <label htmlFor="st-kind">{t('Type')}</label>
           <select id="st-kind" value={form.kind} onChange={(e) => pickKind(e.target.value)}>
-            {Object.entries(KINDS).filter(([k]) => business || k === 'autre').map(([k, l]) => (<option key={k} value={k}>{t(l)}</option>))}
+            {Object.entries(KINDS).filter(([k]) => (business ? k !== 'salaire' : k === 'autre')).map(([k, l]) => (<option key={k} value={k}>{t(l)}</option>))}
           </select>
         </div>
         <div className="form-row">

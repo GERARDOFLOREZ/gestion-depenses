@@ -9,5 +9,11 @@ export const CATEGORIES = [
   { id: 'autre', label: 'Autre', color: '#795548' },
 ];
 
+// Catégories d'entreprise (mode entreprise) : salaires et charges sociales, créées par « Employés et salaires ».
+export const SALARY_CATEGORY = { id: 'salaires', label: 'Salaires', color: '#00838f' };
+export const SOCIAL_CATEGORY = { id: 'charges_sociales', label: 'Charges sociales', color: '#5d4037' };
+
 export const getCategoryById = (id) =>
-  CATEGORIES.find((cat) => cat.id === id) || CATEGORIES[CATEGORIES.length - 1];
+  CATEGORIES.find((cat) => cat.id === id) ||
+  [SALARY_CATEGORY, SOCIAL_CATEGORY].find((cat) => cat.id === id) ||
+  CATEGORIES[CATEGORIES.length - 1];

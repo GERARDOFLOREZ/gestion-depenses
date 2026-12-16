@@ -1,7 +1,8 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import { useAccounts } from '../hooks/useAccounts';
+import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { formatAmount, formatDate, formatMonthLabel, getMonthISO, getTodayISO, daysFromToday } from '../utils/formatters';
 import { t } from '../i18n';
@@ -9,13 +10,17 @@ import { t } from '../i18n';
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => (v === '' || v == null ? 0 : Number(v));
 const CONTRACTS = { cdi: 'CDI', cdd: 'CDD', stage: 'Stage', journalier: 'Journalier', autre: 'Autre' };
-const emptyEmp = { name: '', job_title: '', base_salary: '', hired_on: '', details: false, phone: '', national_id: '', contract_type: '', contract_end: '', social_number: '', note: '' };
+const emptyEmp = { is_owner: false, name: '', job_title: '', base_salary: '', hired_on: '', details: false, phone: '', national_id: '', contract_type: '', contract_end: '', social_number: '', note: '' };
 
 const errorText = (err) => {
   const m = `${err?.message || ''}`;
   if (m.includes('payroll_exists')) return t('La paie de ce mois est déjà validée pour cet employé.');
   if (m.includes('net_negative')) return t('Le net à payer est négatif : vérifiez les retenues et les avances.');
   if (m.includes('period_closed')) return t('Ce mois est clôturé : choisissez une date de paiement dans un mois ouvert.');
+  if (m.includes('bad_destination_amount')) return t('Montant reçu à saisir : les deux comptes sont dans des devises différentes.');
+  if (m.includes('bad_destination')) return t('Choisissez le compte de destination (un de vos autres espaces).');
+  if (m.includes('reason_required')) return t('Le motif est obligatoire.');
+  if (m.includes('owner_no_advance')) return t('Pas d\u2019avance pour le dirigeant : utilisez un retrait.');
   if (m.includes('protected_record')) return t('Une des écritures est protégée : elle ne peut plus être supprimée.');
   return t("L'opération a échoué. Réessayez.");
 };
@@ -29,6 +34,7 @@ function EmployeesPage() {
   const payrolls = useSupabaseTable('payrolls', { orderBy: 'month' });
   const advances = useSupabaseTable('salary_advances', { orderBy: 'date' });
   const { accounts, getAccountCurrency } = useAccounts();
+  const { spaces, currentSpace } = useSpace();
   const expenseCtx = useContext(ExpenseContext);
   const [view, setView] = useState('staff');
   const [month, setMonth] = useState(getMonthISO());
@@ -40,6 +46,16 @@ function EmployeesPage() {
   const [advFor, setAdvFor] = useState('');
   const [adv, setAdv] = useState({ amount: '', date: getTodayISO(), account: '', note: '' });
   const [notice, setNotice] = useState('');
+  const [cancelFor, setCancelFor] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [destAccounts, setDestAccounts] = useState([]);
+  const otherIds = spaces.filter((x) => x.role === 'owner' && x.id !== currentSpace.id).map((x) => x.id).join(',');
+  useEffect(() => {
+    let off = false;
+    if (!otherIds) return undefined;
+    supabase.from('accounts').select('id, name, currency, space_id').in('space_id', otherIds.split(',')).order('created_at').then(({ data }) => { if (!off) setDestAccounts(data || []); });
+    return () => { off = true; };
+  }, [otherIds]);
 
   const sync = async () => {
     await Promise.all([payrolls.refetch(), advances.refetch(), expenseCtx?.refetch?.()]);
@@ -48,6 +64,7 @@ function EmployeesPage() {
   const monthFirst = `${month}-01`;
   const active = employees.rows.filter((e) => !e.left_on || e.left_on >= monthFirst);
   const pending = advances.rows.filter((a) => !a.payroll_id);
+  const hasOwnerFiche = (id) => employees.rows.some((x) => x.is_owner && x.id !== id);
   const nameOf = (id) => employees.rows.find((e) => e.id === id)?.name || '—';
   const curOf = (accId) => getAccountCurrency(accId);
 
@@ -57,7 +74,7 @@ function EmployeesPage() {
     const name = form.name.trim();
     if (!name) return setError(t("Saisissez le nom de l'employé."));
     const fields = {
-      name, job_title: form.job_title.trim() || null, base_salary: num(form.base_salary), hired_on: form.hired_on || null, details: form.details,
+      name, is_owner: form.is_owner, job_title: form.job_title.trim() || null, base_salary: num(form.base_salary), hired_on: form.hired_on || null, details: form.details,
       phone: form.details ? form.phone.trim() || null : null,
       national_id: form.details ? form.national_id.trim() || null : null,
       contract_type: form.details ? form.contract_type || null : null,
@@ -71,7 +88,7 @@ function EmployeesPage() {
   };
   const editEmployee = (x) => {
     setEditingId(x.id); setError(''); setView('staff');
-    setForm({ name: x.name, job_title: x.job_title || '', base_salary: String(x.base_salary ?? ''), hired_on: x.hired_on || '', details: x.details, phone: x.phone || '', national_id: x.national_id || '', contract_type: x.contract_type || '', contract_end: x.contract_end || '', social_number: x.social_number || '', note: x.note || '' });
+    setForm({ is_owner: x.is_owner, name: x.name, job_title: x.job_title || '', base_salary: String(x.base_salary ?? ''), hired_on: x.hired_on || '', details: x.details, phone: x.phone || '', national_id: x.national_id || '', contract_type: x.contract_type || '', contract_end: x.contract_end || '', social_number: x.social_number || '', note: x.note || '' });
   };
   const leave = async (x) => {
     if (!window.confirm(t('Marquer « {name} » comme parti ? Ses paies passées sont conservées.', { name: x.name }))) return;
@@ -90,24 +107,26 @@ function EmployeesPage() {
     setPayFor(emp.id);
     setPay({
       base: String(emp.base_salary ?? ''), bonus: '', deductions: '', socialEmp: '', socialBoss: '', note: '',
-      date: getTodayISO(), account: defaultAccount,
+      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '',
       deduct: Object.fromEntries(mine.map((a) => [a.id, true])),
     });
     setError(''); setNotice('');
   };
   const payNet = (emp) => {
     if (!pay) return 0;
-    const taken = pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
+    const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
     return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
   };
   const validatePay = async (emp) => {
     if (!pay.account) return setError(t('Choisissez le compte qui paie.'));
     if (payNet(emp) < 0) return setError(t('Le net à payer est négatif : vérifiez les retenues et les avances.'));
-    const ids = pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).map((a) => a.id);
+    if (emp.is_owner && !pay.dest) return setError(t('Choisissez le compte de destination (un de vos autres espaces).'));
+    const ids = emp.is_owner ? [] : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).map((a) => a.id);
     const { error: err } = await supabase.rpc('validate_payroll', {
       p_employee: emp.id, p_month: monthFirst, p_paid_on: pay.date, p_account: pay.account,
       p_base: num(pay.base), p_bonus: num(pay.bonus), p_deductions: num(pay.deductions),
       p_social_employee: num(pay.socialEmp), p_social_employer: num(pay.socialBoss), p_advance_ids: ids, p_note: pay.note,
+      p_dest_account: emp.is_owner ? pay.dest : null, p_dest_amount: emp.is_owner && pay.destAmount !== '' ? num(pay.destAmount) : null,
     });
     if (err) return setError(errorText(err));
     setPayFor(null); setPay(null); setError('');
@@ -115,12 +134,13 @@ function EmployeesPage() {
     await sync();
   };
   const cancelPay = async (p) => {
-    if (!window.confirm(t('Annuler cette paie ? Ses dépenses sont supprimées et les avances déduites redeviennent à déduire.'))) return;
-    const { error: err } = await supabase.rpc('cancel_payroll', { p_payroll: p.id });
-    if (err) return setNotice(errorText(err));
+    const { error: err } = await supabase.rpc('cancel_payroll', { p_payroll: p.id, p_reason: cancelReason });
+    if (err) return setError(errorText(err));
+    setCancelFor(null); setCancelReason(''); setError('');
     setNotice(t('Paie annulée.'));
     await sync();
   };
+  const inGrace = (p) => Date.now() < new Date(p.created_at).getTime() + 24 * 3600 * 1000;
 
   // ---------- avances ----------
   const giveAdvance = async (e) => {
@@ -190,6 +210,9 @@ function EmployeesPage() {
               </div>
             </div>
             <label>
+              <input type="checkbox" id="emp-owner" checked={form.is_owner} disabled={hasOwnerFiche(editingId)} onChange={(e) => setForm({ ...form, is_owner: e.target.checked })} /> {t('Dirigeant (le patron lui-même) : sa paie est versée sur un de vos autres espaces')}
+            </label>
+            <label>
               <input type="checkbox" id="emp-details" checked={form.details} onChange={(e) => setForm({ ...form, details: e.target.checked })} /> {t('Fiche complète (contrat, pièce d’identité, numéro CNSS…)')}
             </label>
             {form.details && (
@@ -238,7 +261,7 @@ function EmployeesPage() {
             <ul className="suppliers-list">
               {employees.rows.map((x) => (
                 <li key={x.id} className="supplier-card expense-form" style={x.left_on ? { opacity: 0.7 } : undefined}>
-                  <h3>{x.name}{x.left_on ? ` · ${t('parti le {date}', { date: formatDate(x.left_on) })}` : ''}</h3>
+                  <h3>{x.is_owner ? '👑 ' : ''}{x.name}{x.left_on ? ` · ${t('parti le {date}', { date: formatDate(x.left_on) })}` : ''}</h3>
                   <p className="hint">{[x.job_title, x.hired_on && t('depuis le {date}', { date: formatDate(x.hired_on) }), x.contract_type && t(CONTRACTS[x.contract_type]), x.phone].filter(Boolean).join(' · ')}</p>
                   <p className="shop-figures"><span>{t('Salaire de base')} <strong>{Number(x.base_salary).toLocaleString()}</strong></span></p>
                   <p className="prod-actions-row">
@@ -269,11 +292,17 @@ function EmployeesPage() {
           {active.length === 0 && <p className="hint">{t("Ajoutez d'abord un employé dans l'onglet Fiches.")}</p>}
           <ul className="suppliers-list">
             {active.map((emp) => {
-              const done = payrolls.rows.find((p) => p.employee_id === emp.id && p.month === monthFirst);
-              const mine = pending.filter((a) => a.employee_id === emp.id);
+              const done = payrolls.rows.find((p) => p.employee_id === emp.id && p.month === monthFirst && !p.cancelled_at);
+              const cancelled = payrolls.rows.filter((p) => p.employee_id === emp.id && p.month === monthFirst && p.cancelled_at);
+              const mine = emp.is_owner ? [] : pending.filter((a) => a.employee_id === emp.id);
               return (
                 <li key={emp.id} className="supplier-card expense-form">
-                  <h3>{emp.name}</h3>
+                  <h3>{emp.is_owner ? '👑 ' : ''}{emp.name}</h3>
+                  {cancelled.map((c) => (
+                    <p key={c.id} className="hint" style={{ textDecoration: 'line-through', opacity: 0.7 }}>
+                      ↩️ {t('Paie annulée le {date}', { date: formatDate(c.cancelled_at.slice(0, 10)) })} · {formatAmount(Number(c.net), curOf(c.account_id))} · {c.cancel_reason}
+                    </p>
+                  ))}
                   {done ? (
                     <>
                       <p className="shop-figures">
@@ -281,7 +310,20 @@ function EmployeesPage() {
                         <span>{t('Net')} <strong>{formatAmount(Number(done.net), curOf(done.account_id))}</strong></span>
                       </p>
                       <p className="hint">{t('Salaire de base')} {Number(done.base).toLocaleString()} · {t('Prime')} {Number(done.bonus).toLocaleString()} · {t('Retenues')} {Number(done.deductions).toLocaleString()} · {t('Avances déduites')} {Number(done.advances_deducted).toLocaleString()} · {t('Charges sociales')} {round2(Number(done.social_employee) + Number(done.social_employer)).toLocaleString()}</p>
-                      <button type="button" className="prod-action" onClick={() => cancelPay(done)}>↩️ {t('Annuler la paie')}</button>
+                      {cancelFor === done.id ? (
+                        <div>
+                          {error && <p className="form-error">{error}</p>}
+                          <p className="hint">{inGrace(done) ? t('Dans les 24 h : la paie et ses écritures sont retirées (correction d’une erreur de saisie).') : t('Après 24 h : des écritures d’annulation sont ajoutées, la paie d’origine reste visible.')}</p>
+                          <div className="form-group">
+                            <label htmlFor="cancel-reason">{t('Motif (obligatoire)')}</label>
+                            <input id="cancel-reason" maxLength={200} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder={t('Ex. : montant erroné, paie en double')} />
+                          </div>
+                          <button type="button" onClick={() => cancelPay(done)}>{t('Confirmer l’annulation')}</button>
+                          <button type="button" onClick={() => { setCancelFor(null); setCancelReason(''); setError(''); }}>{t('Annuler')}</button>
+                        </div>
+                      ) : (
+                        <button type="button" className="prod-action" onClick={() => { setCancelFor(done.id); setError(''); }}>↩️ {t('Annuler la paie')}</button>
+                      )}
                     </>
                   ) : payFor === emp.id && pay ? (
                     <div>
@@ -305,6 +347,19 @@ function EmployeesPage() {
                               <label><input type="radio" name={`adv-${a.id}`} checked={!pay.deduct[a.id]} onChange={() => setPay({ ...pay, deduct: { ...pay.deduct, [a.id]: false } })} /> {t('Reporter')}</label>
                             </p>
                           ))}
+                        </div>
+                      )}
+                      {emp.is_owner && (
+                        <div className="form-row">
+                          <div className="form-group"><label htmlFor="p-dest">{t('Verser sur le compte (autre espace)')}</label>
+                            <select id="p-dest" value={pay.dest} onChange={(e) => setPay({ ...pay, dest: e.target.value })}>
+                              <option value="">{t('Choisir…')}</option>
+                              {destAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}
+                            </select></div>
+                          {pay.dest && destAccounts.find((a) => a.id === pay.dest)?.currency !== accounts.find((a) => a.id === pay.account)?.currency && (
+                            <div className="form-group"><label htmlFor="p-dest-amount">{t('Montant reçu')}</label>
+                              <input id="p-dest-amount" type="number" min="0" step="0.01" value={pay.destAmount} onChange={(e) => setPay({ ...pay, destAmount: e.target.value })} /></div>
+                          )}
                         </div>
                       )}
                       <div className="form-row">
@@ -341,7 +396,7 @@ function EmployeesPage() {
                 <label htmlFor="adv-emp">{t('Employé')}</label>
                 <select id="adv-emp" value={advFor} onChange={(e) => setAdvFor(e.target.value)}>
                   <option value="">—</option>
-                  {employees.rows.filter((x) => !x.left_on).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  {employees.rows.filter((x) => !x.left_on && !x.is_owner).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
               </div>
               <div className="form-group">
