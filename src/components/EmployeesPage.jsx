@@ -20,7 +20,7 @@ const errorText = (err) => {
   if (m.includes('bad_destination_amount')) return t('Montant reçu à saisir : les deux comptes sont dans des devises différentes.');
   if (m.includes('bad_destination')) return t('Choisissez le compte de destination (un de vos autres espaces).');
   if (m.includes('reason_required')) return t('Le motif est obligatoire.');
-  if (m.includes('owner_no_advance')) return t('Pas d\u2019avance pour le dirigeant : utilisez un retrait.');
+  if (m.includes('owner_no_advance')) return t('Pas d’avance pour le dirigeant : utilisez un retrait.');
   if (m.includes('protected_record')) return t('Une des écritures est protégée : elle ne peut plus être supprimée.');
   return t("L'opération a échoué. Réessayez.");
 };
@@ -46,6 +46,7 @@ function EmployeesPage() {
   const [advFor, setAdvFor] = useState('');
   const [adv, setAdv] = useState({ amount: '', date: getTodayISO(), account: '', note: '' });
   const [notice, setNotice] = useState('');
+  const [nowMs] = useState(() => Date.now());
   const [cancelFor, setCancelFor] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [destAccounts, setDestAccounts] = useState([]);
@@ -140,7 +141,7 @@ function EmployeesPage() {
     setNotice(t('Paie annulée.'));
     await sync();
   };
-  const inGrace = (p) => Date.now() < new Date(p.created_at).getTime() + 24 * 3600 * 1000;
+  const inGrace = (p) => nowMs < new Date(p.created_at).getTime() + 24 * 3600 * 1000;
 
   // ---------- avances ----------
   const giveAdvance = async (e) => {

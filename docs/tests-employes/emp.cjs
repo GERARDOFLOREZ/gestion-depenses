@@ -105,7 +105,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   global.PLANROW = { business: true, plan: 'entreprise' };
   M = { factors: [], aal: 'aal1' };
   global.CLOSED = []; global.EVENTS = [];
-  global.EMPL = [{ id: 'emp1', user_id: ME, space_id: SHARED, name: 'Samir', job_title: 'Boulanger', base_salary: 3000, details: false, left_on: null, created_at: now }];
+  global.EMPL = [{ id: 'emp1', user_id: ME, space_id: SHARED, name: 'Samir', job_title: 'Boulanger', base_salary: 3000, details: false, left_on: null, created_at: now }, { id: 'boss1', user_id: ME, space_id: SHARED, name: 'Patron', is_owner: true, base_salary: 5000, details: false, left_on: null, created_at: now }];
   global.ADVS = [{ id: 'adv1', user_id: ME, space_id: SHARED, employee_id: 'emp1', amount: 500, date: TODAY, account_id: ACC, payroll_id: null, carried: 0, created_at: now }];
   global.PAYR = [];
   const c = await open(browser, { chosen: SHARED, spaces: SP, memberships: [] });
@@ -118,6 +118,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   check((await c.page.locator('text=avance(s) à déduire').count()) === 1, 'rappel des avances en attente');
   // ajout d'une fiche complète
   await c.page.fill('#emp-name', 'Leila'); await c.page.fill('#emp-salary', '2500');
+  check(await c.page.locator('#emp-owner').count() === 1 && await c.page.locator('#emp-owner').isDisabled(), 'fiche : case Dirigeant présente, bloquée (un dirigeant existe déjà)');
   check(await c.page.locator('#emp-cnss').count() === 0, 'fiche simple : pas de champs détaillés');
   await c.page.check('#emp-details');
   check(await c.page.locator('#emp-cnss').count() === 1, 'fiche complète : champs détaillés');
@@ -143,6 +144,20 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   await c.page.waitForTimeout(500);
   const rpc = c.calls.find((x) => x.rpc === 'validate_payroll');
   check(rpc && rpc.body.p_employee === 'emp1' && rpc.body.p_base === 3000 && rpc.body.p_bonus === 100 && rpc.body.p_social_employee === 250 && rpc.body.p_social_employer === 400 && rpc.body.p_advance_ids.length === 0, 'paie validée, avance reportée ' + JSON.stringify(rpc && rpc.body));
+  // paie du dirigeant
+  await c.page.click('.supplier-card:has-text("Patron") button:has-text("Payer la paie")');
+  await c.page.waitForSelector('#p-dest');
+  check(await c.page.locator('.supplier-card:has-text("Patron") [aria-label="Avances en attente"]').count() === 0, 'dirigeant : pas d\'avances');
+  await c.page.click('button:has-text("Valider la paie")');
+  await c.page.waitForTimeout(400);
+  check(await c.page.locator('.form-error:has-text("compte de destination")').count() === 1, 'dirigeant : compte de destination obligatoire');
+  const opts = await c.page.$$eval('#p-dest option', (o) => o.map((x) => x.value).filter(Boolean));
+  await c.page.selectOption('#p-dest', opts[0]);
+  await c.page.click('button:has-text("Valider la paie")');
+  await c.page.waitForTimeout(500);
+  const rb = c.calls.filter((x) => x.rpc === 'validate_payroll').pop();
+  check(rb && rb.body.p_employee === 'boss1' && rb.body.p_dest_account === opts[0] && rb.body.p_advance_ids.length === 0 && rb.body.p_base === 5000, 'paie du dirigeant envoyée avec compte de destination ' + JSON.stringify(rb && rb.body));
+  await c.page.screenshot({ path: OUT + '/emp-4.png', fullPage: true });
   // retour sur la paie : avance prélevée
   await c.page.click('.supplier-card:has-text("Samir") button:has-text("Payer la paie")').catch(() => {});
   // avances
