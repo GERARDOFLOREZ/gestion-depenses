@@ -46,6 +46,7 @@ import ExportPage from './components/ExportPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
+import EmployeesPage from './components/EmployeesPage';
 import GroupHome from './components/GroupHome';
 import GroupLists from './components/GroupLists';
 import PatronDashboard from './components/PatronDashboard';
@@ -297,6 +298,8 @@ function Shell({
         {activeTab === 'live' && inActivity && <section className="tab-panel"><LiveSalesPage /></section>}
 
         {activeTab === 'suppliers' && inActivity && <section className="tab-panel"><SuppliersPage onEdit={(e) => { setEditingExpense(e); setActiveTab('expenses'); }} /></section>}
+
+        {activeTab === 'employees' && inActivity && isOwner && <section className="tab-panel"><EmployeesPage /></section>}
 
         {activeTab === 'archive' && inActivity && can('exports') && <section className="tab-panel"><ArchivePage /></section>}
         {activeTab === 'closing' && inActivity && <section className="tab-panel"><ClosingPage /></section>}
