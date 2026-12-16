@@ -172,18 +172,18 @@ function EmployeesPage() {
       {soon.map((x) => (
         <p key={x.id} className="form-error" role="alert">⏰ {t('Contrat de {name} : fin le {date}', { name: x.name, date: formatDate(x.contract_end) })}</p>
       ))}
-      {pending.length > 0 && view !== 'advances' && (
-        <p className="prod-actions-row" role="status">
-          <span className="hint">💡 {t('{count} avance(s) à déduire ou à reporter.', { count: pending.length })}</span>
-          <span className="prod-actions"><button type="button" className="prod-action" onClick={() => setView('advances')}>{t('Voir')}</button></span>
-        </p>
-      )}
       <div className="expense-form">
         <div className="segmented" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}>
           {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')]].map(([id, label]) => (
             <button key={id} type="button" className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => { setView(id); setError(''); }}>{label}</button>
           ))}
         </div>
+        {pending.length > 0 && view !== 'advances' && (
+          <p className="prod-actions-row" role="status">
+            <span className="hint">💡 {t('{count} avance(s) à déduire ou à reporter.', { count: pending.length })}</span>
+            <span className="prod-actions"><button type="button" className="prod-action" onClick={() => setView('advances')}>{t('Voir')}</button></span>
+          </p>
+        )}
       </div>
 
       {view === 'staff' && (
