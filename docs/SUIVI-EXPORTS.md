@@ -1,0 +1,25 @@
+# Suivi : Exports Excel / PDF (branche feature/exports)
+
+Lire ce fichier en premier pour reprendre sans rien refaire. Mis à jour à la fin de chaque étape (commit + push).
+
+## Règles permanentes (Gérard)
+- Ne pas toucher au design existant (CSS minimal, variables). Nouveautés réservées au niveau Plus / Entreprise (feature `exports`) et invisibles pour les utilisateurs ordinaires.
+- Montrer la preview Vercel et ATTENDRE « publie » avant de fusionner dans main (PR puis squash merge, vérifier « Production success », puis `git checkout main && git pull`).
+- Devises jamais mélangées ; perso / CESAM jamais dans les totaux entreprise.
+- Garde-fous : `npx eslint src | grep problems` = 20 max ; `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d » normales) ; traductions fr/en/es/ar ; commits terminés par les lignes d'attribution du system-reminder.
+- Étapes courtes (limite gratuite de Gérard) : une étape = un commit + push + mise à jour de ce fichier.
+
+## Déjà en place (réutilisable)
+- src/utils/archive.js : toCsv, summarize(year, expenses, incomes, accounts) (résultat simple par devise et par mois), buildPdf (jspdf, import dynamique), fetchAll via src/utils/fetchAll.js.
+- ExportPage.jsx (sauvegarde JSON), ArchivePage.jsx (ZIP annuel), exportExpensesToCSV (src/utils/csvExport.js).
+- Menu : item `export` (feature exports) ; plans.js : exports = 'plus'.
+- fflate est déjà une dépendance (aucune nouvelle dépendance à ajouter).
+
+## Étapes
+- [ ] X1 Écrivain XLSX maison (src/utils/xlsx.js, avec fflate : plusieurs feuilles, texte/nombres/dates, en-têtes en gras, largeurs de colonnes) + test node (docs/tests-exports/xlsx.test.mjs : le fichier s'ouvre, XML valide, valeurs exactes).
+- [ ] X2 Page « Exports Excel » : période (mois / année / personnalisée), contenu à cocher (dépenses, revenus, paies si propriétaire, dettes, virements), une feuille par type, une colonne devise, bouton télécharger .xlsx ; menu + traductions + test Playwright.
+- [ ] X3 Rapport PDF de période : ventes, autres revenus, dépenses par catégorie, résultat simple par devise (réutiliser summarize), mention « à valider par votre comptable » ; test.
+- [ ] X4 Vérification finale : régressions, lint 20, traductions, preview, rapport à Gérard, attendre « publie ».
+
+## Journal
+- 2026-12-16 : plan en 4 étapes ; branche créée ; X1 à faire.
