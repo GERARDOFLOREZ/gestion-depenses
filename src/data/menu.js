@@ -29,6 +29,7 @@ export const MENU_GROUPS = [
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
       { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
       { id: 'export', icon: '💾', label: 'Export des données', feature: 'exports' },
+      { id: 'excel', icon: '📊', label: 'Exports Excel', feature: 'exports' },
     ],
   },
 ];
@@ -92,6 +93,7 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'security', icon: '🔐', label: 'Sécurité', feature: 'security' },
       { id: 'trash', icon: '🗑️', label: 'Corbeille', feature: 'trash' },
       { id: 'export', icon: '💾', label: 'Export des données', feature: 'exports' },
+      { id: 'excel', icon: '📊', label: 'Exports Excel', feature: 'exports' },
     ],
   },
 ];
