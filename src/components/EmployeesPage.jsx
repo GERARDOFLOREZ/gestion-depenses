@@ -4,7 +4,7 @@ import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
 import LeavesPanel from './LeavesPanel';
 import { buildPayslipPdf } from '../utils/payslip';
-import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount } from '../utils/payrollCalc';
+import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount, linesTotals } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -114,7 +114,7 @@ function EmployeesPage() {
     setPayFor(emp.id);
     setPay({
       base: String(emp.base_salary ?? ''), bonus: '', deductions: '', socialEmp: '', socialBoss: '', note: '',
-      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '', otHours: '', otRate: '', otPct: '25', otApplied: 0,
+      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '', otHours: '', otRate: '', otPct: '25', otApplied: 0, lines: [],
       deduct: Object.fromEntries(mine.map((a) => [a.id, true])),
     });
     setError(''); setNotice('');
@@ -122,8 +122,12 @@ function EmployeesPage() {
   const payNet = (emp) => {
     if (!pay) return 0;
     const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
-    return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
+    const lt = linesTotals(pay.lines);
+    return round2(num(pay.base) + num(pay.bonus) + lt.plus - num(pay.deductions) - lt.minus - num(pay.socialEmp) - taken);
   };
+  const addLine = (sign = 'plus', preset = null) => setPay({ ...pay, lines: [...pay.lines, { id: Date.now() + Math.random(), label: preset?.label ?? '', sign: preset?.sign ?? sign, amount: preset?.amount != null ? String(preset.amount) : '', social: preset ? !!preset.social : sign === 'plus' }] });
+  const setLine = (id, patch) => setPay({ ...pay, lines: pay.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+  const removeLine = (id) => setPay({ ...pay, lines: pay.lines.filter((l) => l.id !== id) });
   const applyOvertime = () => {
     const amount = overtimeAmount(pay.otHours, pay.otRate, pay.otPct);
     setPay({ ...pay, bonus: String(round2(num(pay.bonus) - pay.otApplied + amount)), otApplied: amount });
@@ -133,17 +137,19 @@ function EmployeesPage() {
     setPay({ ...pay, deductions: String(unpaidDeduction(pay.base, days)) });
   };
   const calcSocial = () => {
-    const res = computeContributions(rates.rows, num(pay.base) + num(pay.bonus));
+    const res = computeContributions(rates.rows, num(pay.base) + num(pay.bonus) + linesTotals(pay.lines).socialPlus);
     setPay({ ...pay, socialEmp: String(res.employee), socialBoss: String(res.employer), calcLines: res.lines });
   };
   const validatePay = async (emp) => {
     if (!pay.account) return setError(t('Choisissez le compte qui paie.'));
     if (payNet(emp) < 0) return setError(t('Le net à payer est négatif : vérifiez les retenues et les avances.'));
     if (emp.is_owner && !pay.dest) return setError(t('Choisissez le compte de destination (un de vos autres espaces).'));
+    const lt = linesTotals(pay.lines);
+    if (pay.lines.some((l) => (String(l.label).trim() === '') !== !(Number(l.amount) > 0))) return setError(t('Chaque ligne libre a besoin d’un nom et d’un montant supérieur à 0 (ou supprime-la).'));
     const ids = emp.is_owner ? [] : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).map((a) => a.id);
     const { error: err } = await supabase.rpc('validate_payroll', {
       p_employee: emp.id, p_month: monthFirst, p_paid_on: pay.date, p_account: pay.account,
-      p_base: num(pay.base), p_bonus: num(pay.bonus), p_deductions: num(pay.deductions),
+      p_base: num(pay.base), p_bonus: round2(num(pay.bonus) + lt.plus), p_deductions: round2(num(pay.deductions) + lt.minus), p_lines: lt.clean,
       p_social_employee: num(pay.socialEmp), p_social_employer: num(pay.socialBoss), p_advance_ids: ids, p_note: pay.note,
       p_dest_account: emp.is_owner ? pay.dest : null, p_dest_amount: emp.is_owner && pay.destAmount !== '' ? num(pay.destAmount) : null,
     });
@@ -372,6 +378,24 @@ function EmployeesPage() {
                         </div>
                         <button type="button" className="prod-action" onClick={applyOvertime}>{t('Ajouter aux primes')}</button>
                         {pay.otApplied > 0 && <p>{t('{amount} ajoutés aux primes (heures × taux × majoration). Taux et majoration : à vérifier avec votre comptable.', { amount: pay.otApplied.toLocaleString() })}</p>}
+                      </div>
+                      <div className="hint">
+                        <strong>➕ {t('Autres motifs (lignes libres)')}</strong>
+                        {pay.lines.map((l, i) => (
+                          <div key={l.id} className="form-row">
+                            <div className="form-group"><label htmlFor={`p-l-name-${i}`}>{t('Nom')}</label><input id={`p-l-name-${i}`} maxLength={60} value={l.label} onChange={(e) => setLine(l.id, { label: e.target.value })} placeholder={t('Ex. : Prime de transport')} /></div>
+                            <div className="form-group"><label htmlFor={`p-l-sign-${i}`}>{t('Sens')}</label>
+                              <select id={`p-l-sign-${i}`} value={l.sign} onChange={(e) => setLine(l.id, { sign: e.target.value, social: e.target.value === 'plus' })}>
+                                <option value="plus">{t('En plus')}</option><option value="minus">{t('En moins')}</option>
+                              </select></div>
+                            <div className="form-group"><label htmlFor={`p-l-amt-${i}`}>{t('Montant')}</label><input id={`p-l-amt-${i}`} type="number" min="0" step="0.01" value={l.amount} onChange={(e) => setLine(l.id, { amount: e.target.value })} /></div>
+                            {l.sign === 'plus' && (
+                              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input id={`p-l-soc-${i}`} type="checkbox" checked={l.social} onChange={(e) => setLine(l.id, { social: e.target.checked })} /> {t('Entre dans le calcul des cotisations')}</label>
+                            )}
+                            <button type="button" className="prod-action" onClick={() => removeLine(l.id)}>🗑️ {t('Supprimer')}</button>
+                          </div>
+                        ))}
+                        <button type="button" className="prod-action" onClick={() => addLine('plus')}>+ {t('Ajouter une ligne')}</button>
                       </div>
                       <div className="form-row">
                         <div className="form-group"><label htmlFor="p-ded">{t('Retenues (absences…)')}</label><input id="p-ded" type="number" min="0" step="0.01" value={pay.deductions} onChange={(e) => setPay({ ...pay, deductions: e.target.value })} /></div>
