@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
 import LeavesPanel from './LeavesPanel';
+import { buildPayslipPdf } from '../utils/payslip';
 import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
@@ -158,6 +159,16 @@ function EmployeesPage() {
     setCancelFor(null); setCancelReason(''); setError('');
     setNotice(t('Paie annulée.'));
     await sync();
+  };
+  const downloadPayslip = async (emp, p) => {
+    try {
+      const bytes = await buildPayslipPdf({ company: currentSpace?.name ?? '', employee: emp, payroll: p, currency: curOf(p.account_id)?.code ?? '' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      a.download = `Bulletin ${String(p.month).slice(0, 7)} - ${emp.name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setNotice(e.message || String(e)); }
   };
   const inGrace = (p) => nowMs < new Date(p.created_at).getTime() + 24 * 3600 * 1000;
 
@@ -329,6 +340,7 @@ function EmployeesPage() {
                         <span>{t('Net')} <strong>{formatAmount(Number(done.net), curOf(done.account_id))}</strong></span>
                       </p>
                       <p className="hint">{t('Salaire de base')} {Number(done.base).toLocaleString()} · {t('Prime')} {Number(done.bonus).toLocaleString()} · {t('Retenues')} {Number(done.deductions).toLocaleString()} · {t('Avances déduites')} {Number(done.advances_deducted).toLocaleString()} · {t('Charges sociales')} {round2(Number(done.social_employee) + Number(done.social_employer)).toLocaleString()}</p>
+                      <p className="prod-actions-row"><span className="prod-actions"><button type="button" className="prod-action" onClick={() => downloadPayslip(emp, done)}>📄 {t('Bulletin PDF')}</button></span></p>
                       {cancelFor === done.id ? (
                         <div>
                           {error && <p className="form-error">{error}</p>}
