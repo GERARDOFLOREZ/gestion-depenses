@@ -1,0 +1,25 @@
+# Suivi : factures simples, TVA facultative (branche feature/factures)
+
+Reprendre ici sans rien refaire.
+
+## Décisions prises (Gérard a dit « commence », je tranche, tout reste modifiable)
+- Mode entreprise, propriétaire seul. Facture = client (carnet Clients ou saisie libre), lignes (description, quantité, prix HT, TVA par ligne), totaux HT / TVA / TTC calculés par le serveur.
+- TVA FACULTATIVE : interrupteur dans les réglages de facturation ; aucun taux codé, le patron saisit le sien (taux par défaut proposé = 0). TVA désactivée → lignes sans TVA, totaux HT = TTC.
+- Numéro attribué par le serveur à l'émission : PRÉFIXE-ANNÉE-0001, continu, sans trou, repart à 1 chaque année ; un numéro n'est jamais réutilisé.
+- Cycle : brouillon (modifiable, supprimable) → émise (verrouillée) → payée ; une émise peut être ANNULÉE avec motif (reste visible, numéro conservé). Une payée ne s'annule pas (limite connue ; avoir à prévoir plus tard).
+- « Marquer payée » crée la recette (catégorie ventes) du montant TTC sur le compte choisi (même devise que la facture) : le solde est juste. La TVA collectée est visible dans la liste (à reverser : suivi à ajouter plus tard).
+- Mois clôturé : émission et paiement refusés dans un mois verrouillé.
+
+## Règles
+Design intact, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »), traductions fr/en/es/ar, tests dans docs/tests-factures/ (harnais copié de docs/tests-motifs/lines.cjs), commit + push à chaque étape, attendre « publie ».
+
+## Étapes
+- [ ] F1 Base v34 : invoice_settings, invoices, calcul des totaux, issue_invoice / mark_invoice_paid / cancel_invoice ; appliquée + dry-run.
+- [ ] F2 Réglages de facturation (identité de l'entreprise, TVA facultative, préfixe, conditions de paiement, pied de page).
+- [ ] F3 Page Factures : liste + éditeur de brouillon (client, lignes, totaux en direct).
+- [ ] F4 Émettre (numéro), annuler (motif), marquer payée (recette).
+- [ ] F5 PDF de la facture (jspdf) + export dans l'Excel des exports.
+- [ ] F6 Vérification finale, preview, attendre « publie ».
+
+## Journal
+- 2026-12-17 : plan écrit, schema_v34.sql écrit (pas encore appliqué).
