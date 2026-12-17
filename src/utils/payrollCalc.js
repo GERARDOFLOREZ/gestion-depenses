@@ -14,3 +14,11 @@ export function computeContributions(rates, gross) {
   const sum = (kind) => round2(lines.filter((l) => l.kind === kind).reduce((s, l) => s + l.amount, 0));
   return { employee: sum('employee'), employer: sum('employer'), lines };
 }
+
+/** Jours d'absence d'un employé pour un mois (AAAA-MM), rattachés au mois de début de l'absence. */
+export function leaveDaysFor(leaves, employeeId, month, kind) {
+  return round2((leaves || []).filter((l) => l.employee_id === employeeId && l.kind === kind && String(l.start_date).slice(0, 7) === month).reduce((s, l) => s + Number(l.days), 0));
+}
+
+/** Retenue pour absence non payée : salaire de base ÷ 30 × jours (le patron peut la modifier). */
+export const unpaidDeduction = (base, days) => round2(((Number(base) || 0) / 30) * (Number(days) || 0));

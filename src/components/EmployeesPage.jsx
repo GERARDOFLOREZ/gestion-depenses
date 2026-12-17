@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
-import { computeContributions } from '../utils/payrollCalc';
+import LeavesPanel from './LeavesPanel';
+import { computeContributions, leaveDaysFor, unpaidDeduction } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -35,6 +36,7 @@ function EmployeesPage() {
   const employees = useSupabaseTable('employees', { orderBy: 'name', ascending: true });
   const payrolls = useSupabaseTable('payrolls', { orderBy: 'month' });
   const advances = useSupabaseTable('salary_advances', { orderBy: 'date' });
+  const leaves = useSupabaseTable('employee_leaves', { orderBy: 'start_date' });
   const rates = useSupabaseTable('payroll_rates', { orderBy: 'position', ascending: true });
   const { accounts, getAccountCurrency } = useAccounts();
   const { spaces, currentSpace } = useSpace();
@@ -121,6 +123,10 @@ function EmployeesPage() {
     const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
     return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
   };
+  const applyAbsences = (emp) => {
+    const days = leaveDaysFor(leaves.rows, emp.id, month, 'unpaid');
+    setPay({ ...pay, deductions: String(unpaidDeduction(pay.base, days)) });
+  };
   const calcSocial = () => {
     const res = computeContributions(rates.rows, num(pay.base) + num(pay.bonus));
     setPay({ ...pay, socialEmp: String(res.employee), socialBoss: String(res.employer), calcLines: res.lines });
@@ -180,8 +186,8 @@ function EmployeesPage() {
         <p key={x.id} className="form-error" role="alert">⏰ {t('Contrat de {name} : fin le {date}', { name: x.name, date: formatDate(x.contract_end) })}</p>
       ))}
       <div className="expense-form">
-        <div className="segmented" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}>
-          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')], ['rates', '% ' + t('Cotisations')]].map(([id, label]) => (
+        <div className="segmented" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', marginBottom: 0 }}>
+          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')], ['leaves', '🏖️ ' + t('Absences')], ['rates', '% ' + t('Cotisations')]].map(([id, label]) => (
             <button key={id} type="button" className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => { setView(id); setError(''); }}>{label}</button>
           ))}
         </div>
@@ -345,6 +351,15 @@ function EmployeesPage() {
                         <div className="form-group"><label htmlFor="p-ded">{t('Retenues (absences…)')}</label><input id="p-ded" type="number" min="0" step="0.01" value={pay.deductions} onChange={(e) => setPay({ ...pay, deductions: e.target.value })} /></div>
                         <div className="form-group"><label htmlFor="p-soc-e">{t('Cotisations retenues sur le salarié')}</label><input id="p-soc-e" type="number" min="0" step="0.01" value={pay.socialEmp} onChange={(e) => setPay({ ...pay, socialEmp: e.target.value })} /></div>
                       </div>
+                      {(() => {
+                        const d = leaveDaysFor(leaves.rows, emp.id, month, 'unpaid');
+                        return d > 0 ? (
+                          <p className="hint" role="status">
+                            {t('{n} jour(s) d’absence non payée ce mois-ci : retenue proposée {amount} (salaire de base ÷ 30 × jours).', { n: d, amount: unpaidDeduction(pay.base, d).toLocaleString() })}{' '}
+                            <button type="button" className="prod-action" onClick={() => applyAbsences(emp)}>{t('Appliquer la retenue')}</button>
+                          </p>
+                        ) : null;
+                      })()}
                       <div className="form-group"><label htmlFor="p-soc-b">{t('Part patronale (à votre charge)')}</label><input id="p-soc-b" type="number" min="0" step="0.01" value={pay.socialBoss} onChange={(e) => setPay({ ...pay, socialBoss: e.target.value })} /></div>
                       {rates.rows.length > 0 && (
                         <div className="hint">
@@ -404,6 +419,7 @@ function EmployeesPage() {
         </>
       )}
 
+      {view === 'leaves' && <LeavesPanel leaves={leaves} employees={employees.rows} />}
       {view === 'rates' && <PayrollRatesPanel rates={rates} />}
 
       {view === 'advances' && (
