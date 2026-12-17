@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
 import LeavesPanel from './LeavesPanel';
-import { computeContributions, leaveDaysFor, unpaidDeduction } from '../utils/payrollCalc';
+import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -113,7 +113,7 @@ function EmployeesPage() {
     setPayFor(emp.id);
     setPay({
       base: String(emp.base_salary ?? ''), bonus: '', deductions: '', socialEmp: '', socialBoss: '', note: '',
-      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '',
+      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '', otHours: '', otRate: '', otPct: '25', otApplied: 0,
       deduct: Object.fromEntries(mine.map((a) => [a.id, true])),
     });
     setError(''); setNotice('');
@@ -122,6 +122,10 @@ function EmployeesPage() {
     if (!pay) return 0;
     const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
     return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
+  };
+  const applyOvertime = () => {
+    const amount = overtimeAmount(pay.otHours, pay.otRate, pay.otPct);
+    setPay({ ...pay, bonus: String(round2(num(pay.bonus) - pay.otApplied + amount)), otApplied: amount });
   };
   const applyAbsences = (emp) => {
     const days = leaveDaysFor(leaves.rows, emp.id, month, 'unpaid');
@@ -346,6 +350,16 @@ function EmployeesPage() {
                       <div className="form-row">
                         <div className="form-group"><label htmlFor="p-base">{t('Salaire de base')}</label><input id="p-base" type="number" min="0" step="0.01" value={pay.base} onChange={(e) => setPay({ ...pay, base: e.target.value })} /></div>
                         <div className="form-group"><label htmlFor="p-bonus">{t('Prime / heures supplémentaires')}</label><input id="p-bonus" type="number" min="0" step="0.01" value={pay.bonus} onChange={(e) => setPay({ ...pay, bonus: e.target.value })} /></div>
+                      </div>
+                      <div className="hint">
+                        <strong>⏱️ {t('Heures supplémentaires (facultatif)')}</strong>
+                        <div className="form-row">
+                          <div className="form-group"><label htmlFor="p-ot-h">{t('Heures')}</label><input id="p-ot-h" type="number" min="0" step="0.25" value={pay.otHours} onChange={(e) => setPay({ ...pay, otHours: e.target.value })} /></div>
+                          <div className="form-group"><label htmlFor="p-ot-r">{t('Taux horaire normal')}</label><input id="p-ot-r" type="number" min="0" step="0.01" value={pay.otRate} onChange={(e) => setPay({ ...pay, otRate: e.target.value })} /></div>
+                          <div className="form-group"><label htmlFor="p-ot-p">{t('Majoration (%)')}</label><input id="p-ot-p" type="number" min="0" step="0.1" value={pay.otPct} onChange={(e) => setPay({ ...pay, otPct: e.target.value })} /></div>
+                        </div>
+                        <button type="button" className="prod-action" onClick={applyOvertime}>{t('Ajouter aux primes')}</button>
+                        {pay.otApplied > 0 && <p>{t('{amount} ajoutés aux primes (heures × taux × majoration). Taux et majoration : à vérifier avec votre comptable.', { amount: pay.otApplied.toLocaleString() })}</p>}
                       </div>
                       <div className="form-row">
                         <div className="form-group"><label htmlFor="p-ded">{t('Retenues (absences…)')}</label><input id="p-ded" type="number" min="0" step="0.01" value={pay.deductions} onChange={(e) => setPay({ ...pay, deductions: e.target.value })} /></div>

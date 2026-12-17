@@ -22,3 +22,7 @@ export function leaveDaysFor(leaves, employeeId, month, kind) {
 
 /** Retenue pour absence non payée : salaire de base ÷ 30 × jours (le patron peut la modifier). */
 export const unpaidDeduction = (base, days) => round2(((Number(base) || 0) / 30) * (Number(days) || 0));
+
+/** Heures supplémentaires : heures × taux horaire × (1 + majoration %). Taux et majoration sont saisis par le patron. */
+export const overtimeAmount = (hours, rate, pct) =>
+  round2((Number(hours) || 0) * (Number(rate) || 0) * (1 + (Number(pct) || 0) / 100));

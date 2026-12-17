@@ -14,7 +14,7 @@ Lire en premier pour reprendre sans rien refaire. Voir aussi docs/SUIVI-EMPLOYES
 - [x] S2 Écran « Cotisations » (onglet dans Employés et salaires) : lignes nom / salarié ou employeur / taux % / plafond facultatif ; modèle « à vérifier avec votre comptable ».
 - [x] S3 Calcul automatique : bouton « Calculer » dans la paie (remplit cotisations salarié et employeur depuis les taux, modifiable avant de valider).
 - [x] S4 Absences et congés : jours non payés → retenue automatique (base / 30 × jours, modifiable) ; congés payés sans retenue (suivi simple).
-- [ ] S5 Heures supplémentaires : heures × taux horaire × majoration saisie par le patron → ajoutées aux primes.
+- [x] S5 Heures supplémentaires : heures × taux horaire × majoration saisie par le patron → ajoutées aux primes.
 - [ ] S6 Bulletin de paie PDF (par paie, propriétaire seul) : détail base, primes, retenues, cotisations, net.
 - [ ] S7 Vérification finale : régressions, lint 20, traductions, preview, rapport, attendre « publie ».
 
@@ -24,3 +24,4 @@ Lire en premier pour reprendre sans rien refaire. Voir aussi docs/SUIVI-EMPLOYES
 - 2026-12-17 : S2 faite (PayrollRatesPanel.jsx, 4e onglet « Cotisations » ; test docs/tests-salaires-t2/rates.cjs TOUT PASSE ; lint 20 ; traductions OK). Prochaine : S3 (bouton Calculer dans la paie).
 - 2026-12-17 : S3 faite (utils/payrollCalc.js, bouton « Calculer les cotisations » dans la paie, valeurs modifiables ; tests calc.test.mjs + paycalc.cjs + rates.cjs + emp.cjs TOUT PASSE ; lint 20). Prochaine : S4 (absences et congés).
 - 2026-12-17 : S4 faite (v32 employee_leaves appliquée + testée à blanc ; LeavesPanel.jsx onglet « Absences » ; retenue proposée dans la paie = base ÷ 30 × jours non payés du mois, modifiable ; tests leaves/paycalc/rates/emp/cancel OK ; lint 20). Prochaine : S5 (heures supplémentaires).
+- 2026-12-17 : S5 faite (heures sup dans la paie : heures × taux horaire × (1+majoration), ajoutées aux primes sans double comptage ; overtime.cjs + calc.test.mjs OK ; lint 20). Prochaine : S6 (bulletin de paie PDF).
