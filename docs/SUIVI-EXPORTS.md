@@ -24,3 +24,4 @@ Lire ce fichier en premier pour reprendre sans rien refaire. Mis à jour à la f
 ## Journal
 - 2026-12-16 : plan en 4 étapes ; branche créée ; X1 à faire.
 - 2026-12-17 : X1 fait (src/utils/xlsx.js + docs/tests-exports/xlsx.test.mjs, relu avec openpyxl : feuilles, accents, dates, texte '007', gras, volet figé). Prochaine : X2 page « Exports Excel ».
+- 2026-12-17 : X1 terminé (src/utils/xlsx.js + test docs/tests-exports/xlsx.test.mjs OK, lint 20). Gérard demande : ne construire que sur son ordre explicite ; il précise l'ordre des chantiers (exports Excel/PDF après ce qui est en cours).
