@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
+import PayrollRatesPanel from './PayrollRatesPanel';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -33,6 +34,7 @@ function EmployeesPage() {
   const employees = useSupabaseTable('employees', { orderBy: 'name', ascending: true });
   const payrolls = useSupabaseTable('payrolls', { orderBy: 'month' });
   const advances = useSupabaseTable('salary_advances', { orderBy: 'date' });
+  const rates = useSupabaseTable('payroll_rates', { orderBy: 'position', ascending: true });
   const { accounts, getAccountCurrency } = useAccounts();
   const { spaces, currentSpace } = useSpace();
   const expenseCtx = useContext(ExpenseContext);
@@ -173,8 +175,8 @@ function EmployeesPage() {
         <p key={x.id} className="form-error" role="alert">⏰ {t('Contrat de {name} : fin le {date}', { name: x.name, date: formatDate(x.contract_end) })}</p>
       ))}
       <div className="expense-form">
-        <div className="segmented" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}>
-          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')]].map(([id, label]) => (
+        <div className="segmented" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: 0 }}>
+          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')], ['rates', '% ' + t('Cotisations')]].map(([id, label]) => (
             <button key={id} type="button" className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => { setView(id); setError(''); }}>{label}</button>
           ))}
         </div>
@@ -387,6 +389,8 @@ function EmployeesPage() {
           </ul>
         </>
       )}
+
+      {view === 'rates' && <PayrollRatesPanel rates={rates} />}
 
       {view === 'advances' && (
         <>
