@@ -12,7 +12,7 @@ Lire en premier pour reprendre sans rien refaire. Voir aussi docs/SUIVI-EMPLOYES
 ## Étapes (petites, cocher à la fin)
 - [x] S1 Base : table payroll_rates (v31) appliquée en base + testée à blanc.
 - [x] S2 Écran « Cotisations » (onglet dans Employés et salaires) : lignes nom / salarié ou employeur / taux % / plafond facultatif ; modèle « à vérifier avec votre comptable ».
-- [ ] S3 Calcul automatique : bouton « Calculer » dans la paie (remplit cotisations salarié et employeur depuis les taux, modifiable avant de valider).
+- [x] S3 Calcul automatique : bouton « Calculer » dans la paie (remplit cotisations salarié et employeur depuis les taux, modifiable avant de valider).
 - [ ] S4 Absences et congés : jours non payés → retenue automatique (base / 30 × jours, modifiable) ; congés payés sans retenue (suivi simple).
 - [ ] S5 Heures supplémentaires : heures × taux horaire × majoration saisie par le patron → ajoutées aux primes.
 - [ ] S6 Bulletin de paie PDF (par paie, propriétaire seul) : détail base, primes, retenues, cotisations, net.
@@ -22,3 +22,4 @@ Lire en premier pour reprendre sans rien refaire. Voir aussi docs/SUIVI-EMPLOYES
 - 2026-12-17 : exports publiés (PR #28). Branche créée, plan en 7 étapes, v31 écrite (pas encore appliquée).
 - 2026-12-17 : S1 faite (v31 appliquée en base, testée à blanc : insert OK, taux>100 refusé, autre utilisateur 0 ligne). Prochaine : S2 (écran Cotisations).
 - 2026-12-17 : S2 faite (PayrollRatesPanel.jsx, 4e onglet « Cotisations » ; test docs/tests-salaires-t2/rates.cjs TOUT PASSE ; lint 20 ; traductions OK). Prochaine : S3 (bouton Calculer dans la paie).
+- 2026-12-17 : S3 faite (utils/payrollCalc.js, bouton « Calculer les cotisations » dans la paie, valeurs modifiables ; tests calc.test.mjs + paycalc.cjs + rates.cjs + emp.cjs TOUT PASSE ; lint 20). Prochaine : S4 (absences et congés).

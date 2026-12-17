@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
+import { computeContributions } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -119,6 +120,10 @@ function EmployeesPage() {
     if (!pay) return 0;
     const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
     return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
+  };
+  const calcSocial = () => {
+    const res = computeContributions(rates.rows, num(pay.base) + num(pay.bonus));
+    setPay({ ...pay, socialEmp: String(res.employee), socialBoss: String(res.employer), calcLines: res.lines });
   };
   const validatePay = async (emp) => {
     if (!pay.account) return setError(t('Choisissez le compte qui paie.'));
@@ -341,6 +346,15 @@ function EmployeesPage() {
                         <div className="form-group"><label htmlFor="p-soc-e">{t('Cotisations retenues sur le salarié')}</label><input id="p-soc-e" type="number" min="0" step="0.01" value={pay.socialEmp} onChange={(e) => setPay({ ...pay, socialEmp: e.target.value })} /></div>
                       </div>
                       <div className="form-group"><label htmlFor="p-soc-b">{t('Part patronale (à votre charge)')}</label><input id="p-soc-b" type="number" min="0" step="0.01" value={pay.socialBoss} onChange={(e) => setPay({ ...pay, socialBoss: e.target.value })} /></div>
+                      {rates.rows.length > 0 && (
+                        <div className="hint">
+                          <button type="button" className="prod-action" onClick={calcSocial}>🧮 {t('Calculer les cotisations')}</button>
+                          {pay.calcLines && pay.calcLines.map((l) => (
+                            <p key={l.id}>{l.label} ({l.kind === 'employee' ? t('salarié') : t('employeur')}) : {l.amount.toLocaleString()} <span>({t('sur')} {l.base.toLocaleString()})</span></p>
+                          ))}
+                          {pay.calcLines && <p>{t('Calcul modifiable : ajuste les montants ci-dessus avant de valider. À vérifier avec votre comptable.')}</p>}
+                        </div>
+                      )}
                       {mine.length > 0 && (
                         <div className="hint" role="group" aria-label={t('Avances en attente')}>
                           <strong>💡 {t('Avances en attente')}</strong>
