@@ -16,10 +16,11 @@ Lire ce fichier en premier pour reprendre sans rien refaire. Mis à jour à la f
 - fflate est déjà une dépendance (aucune nouvelle dépendance à ajouter).
 
 ## Étapes
-- [ ] X1 Écrivain XLSX maison (src/utils/xlsx.js, avec fflate : plusieurs feuilles, texte/nombres/dates, en-têtes en gras, largeurs de colonnes) + test node (docs/tests-exports/xlsx.test.mjs : le fichier s'ouvre, XML valide, valeurs exactes).
+- [x] X1 Écrivain XLSX maison (src/utils/xlsx.js, avec fflate : plusieurs feuilles, texte/nombres/dates, en-têtes en gras, largeurs de colonnes) + test node (docs/tests-exports/xlsx.test.mjs : le fichier s'ouvre, XML valide, valeurs exactes).
 - [ ] X2 Page « Exports Excel » : période (mois / année / personnalisée), contenu à cocher (dépenses, revenus, paies si propriétaire, dettes, virements), une feuille par type, une colonne devise, bouton télécharger .xlsx ; menu + traductions + test Playwright.
 - [ ] X3 Rapport PDF de période : ventes, autres revenus, dépenses par catégorie, résultat simple par devise (réutiliser summarize), mention « à valider par votre comptable » ; test.
 - [ ] X4 Vérification finale : régressions, lint 20, traductions, preview, rapport à Gérard, attendre « publie ».
 
 ## Journal
 - 2026-12-16 : plan en 4 étapes ; branche créée ; X1 à faire.
+- 2026-12-17 : X1 fait (src/utils/xlsx.js + docs/tests-exports/xlsx.test.mjs, relu avec openpyxl : feuilles, accents, dates, texte '007', gras, volet figé). Prochaine : X2 page « Exports Excel ».
