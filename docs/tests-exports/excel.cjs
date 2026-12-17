@@ -138,6 +138,15 @@ print(json.dumps({s:[[ (c.value.isoformat() if isinstance(c.value,(datetime.date
   const dd = x['Dettes'];
   check(dd.length === 4 && dd[1][4] === 400 && dd[1][5] === 'MAD' && dd.some((r) => r[5] === 'EUR' && r[4] === 80), 'dettes : reste calculé et devises séparées');
   check(c.errors.length === 0, 'aucune erreur JS ' + c.errors.join('|'));
+  // 1b) rapport PDF
+  const [dlp] = await Promise.all([c.page.waitForEvent('download'), c.page.click('button:has-text("Télécharger le rapport PDF")')]);
+  await dlp.saveAs('/tmp/claude-0/test-dl.pdf');
+  check(/^Rapport Boulangerie Amal .*\.pdf$/.test(dlp.suggestedFilename()), 'nom du PDF ' + dlp.suggestedFilename());
+  const txt = execFileSync('pdftotext', ['-layout', '/tmp/claude-0/test-dl.pdf', '-']).toString();
+  check(txt.includes('Résultat simple (MAD)') && txt.includes('Ventes : 192.00') && txt.includes('Dépenses : 500.00') && txt.includes('Résultat : -308.00 MAD'), 'PDF : totaux MAD exacts');
+  check(txt.includes('Résultat simple (EUR)') && txt.includes('Résultat : 129.00 EUR'), 'PDF : devises séparées (EUR)');
+  check(/Alimentation\s+500\.00\s+100\.0 %/.test(txt), 'PDF : dépenses par catégorie');
+  check(txt.includes('à faire valider par votre comptable'), 'PDF : mention comptable');
   // 2) plage personnalisée invalide
   await c.page.selectOption('#xl-mode', 'custom');
   await c.page.fill('#xl-from', '2026-12-10'); await c.page.fill('#xl-to', '2026-12-01');

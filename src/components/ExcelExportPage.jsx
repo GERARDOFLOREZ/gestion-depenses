@@ -5,6 +5,7 @@ import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
 import { fetchAll } from '../utils/fetchAll';
 import { buildExportXlsx } from '../utils/excelExport';
+import { buildReportData, buildReportPdf } from '../utils/periodReport';
 import { XLSX_MIME } from '../utils/xlsx';
 import { getTodayISO } from '../utils/formatters';
 import { t } from '../i18n';
@@ -36,6 +37,32 @@ function ExcelExportPage() {
   };
   const toggle = (k) => setInclude((p) => ({ ...p, [k]: !p[k] }));
 
+  const save = (bytes, mime, file) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: mime })); a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setDone(t('Fichier téléchargé : {file}', { file }));
+  };
+  const fileBase = (start, end) => `${String(currentSpace?.name ?? 'espace').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'espace'} ${start} - ${end}`;
+
+  const runPdf = async () => {
+    setError(''); setDone('');
+    const { start, end } = range();
+    if (!start || !end || start > end) { setError(t('La date de début doit être avant la date de fin.')); return; }
+    setBusy(true);
+    try {
+      const dated = (table) => fetchAll(() => supabase.from(table).select('*').eq('space_id', spaceId).gte('date', start).lte('date', end).order('date'));
+      const [expenses, incomes] = [await dated('expenses'), await dated('incomes')];
+      const data = buildReportData({ expenses, incomes, accounts, getExpenseCategory });
+      const bytes = await buildReportPdf({ spaceName: currentSpace?.name ?? '', start, end, data, counts: { expenses: expenses.length, incomes: incomes.length } });
+      save(bytes, 'application/pdf', `Rapport ${fileBase(start, end)}.pdf`);
+    } catch (e) {
+      setError(e.message || String(e));
+    }
+    setBusy(false);
+  };
+
   const run = async () => {
     setError(''); setDone('');
     const { start, end } = range();
@@ -58,13 +85,7 @@ function ExcelExportPage() {
           .or(`from_space_id.eq.${spaceId},to_space_id.eq.${spaceId}`).gte('date', start).lte('date', end).order('date'));
       }
       const bytes = buildExportXlsx(args);
-      const safe = String(currentSpace?.name ?? 'espace').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'espace';
-      const file = `${safe} ${start} - ${end}.xlsx`;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: XLSX_MIME })); a.download = file;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      setDone(t('Fichier téléchargé : {file}', { file }));
+      save(bytes, XLSX_MIME, `${fileBase(start, end)}.xlsx`);
     } catch (e) {
       setError(e.message || String(e));
     }
@@ -116,6 +137,8 @@ function ExcelExportPage() {
       {error && <p className="form-error">{error}</p>}
       {done && <p className="form-info">{done}</p>}
       <button type="button" onClick={run} disabled={busy}>{busy ? t('Chargement...') : t("Télécharger l'Excel")}</button>
+      <p className="hint">{t('Rapport PDF : ventes, autres revenus, dépenses par catégorie et résultat simple de la période, une ligne par devise.')}</p>
+      <button type="button" onClick={runPdf} disabled={busy}>{busy ? t('Chargement...') : t('Télécharger le rapport PDF')}</button>
     </div>
   );
 }

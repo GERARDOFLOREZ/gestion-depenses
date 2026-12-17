@@ -18,7 +18,7 @@ Lire ce fichier en premier pour reprendre sans rien refaire. Mis à jour à la f
 ## Étapes
 - [x] X1 Écrivain XLSX maison (src/utils/xlsx.js, avec fflate : plusieurs feuilles, texte/nombres/dates, en-têtes en gras, largeurs de colonnes) + test node (docs/tests-exports/xlsx.test.mjs : le fichier s'ouvre, XML valide, valeurs exactes).
 - [x] X2 Page « Exports Excel » : période (mois / année / personnalisée), contenu à cocher (dépenses, revenus, paies si propriétaire, dettes, virements), une feuille par type, une colonne devise, bouton télécharger .xlsx ; menu + traductions + test Playwright.
-- [ ] X3 Rapport PDF de période : ventes, autres revenus, dépenses par catégorie, résultat simple par devise (réutiliser summarize), mention « à valider par votre comptable » ; test.
+- [x] X3 Rapport PDF de période : ventes, autres revenus, dépenses par catégorie, résultat simple par devise (réutiliser summarize), mention « à valider par votre comptable » ; test.
 - [ ] X4 Vérification finale : régressions, lint 20, traductions, preview, rapport à Gérard, attendre « publie ».
 
 ## Journal
@@ -26,3 +26,4 @@ Lire ce fichier en premier pour reprendre sans rien refaire. Mis à jour à la f
 - 2026-12-17 : X1 fait (src/utils/xlsx.js + docs/tests-exports/xlsx.test.mjs, relu avec openpyxl : feuilles, accents, dates, texte '007', gras, volet figé). Prochaine : X2 page « Exports Excel ».
 - 2026-12-17 : X1 terminé (src/utils/xlsx.js + test docs/tests-exports/xlsx.test.mjs OK, lint 20). Gérard demande : ne construire que sur son ordre explicite ; il précise l'ordre des chantiers (exports Excel/PDF après ce qui est en cours).
 - 2026-12-17 : X2 terminé (ExcelExportPage + utils/excelExport.js, menu « Exports Excel », traductions, test docs/tests-exports/excel.cjs TOUT PASSE, lint 20). Reste X3 (PDF de période) puis X4.
+- 2026-12-17 : X3 terminé (utils/periodReport.js + bouton « Télécharger le rapport PDF » sur la page Exports Excel ; test excel.cjs TOUT PASSE ; lint 20). Reste X4 (vérification finale + preview + attendre « publie »).
