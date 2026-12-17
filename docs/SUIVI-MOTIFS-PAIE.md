@@ -1,0 +1,19 @@
+# Suivi : « autres motifs » dans la paie (branche feature/salaires-motifs)
+
+Reprendre ici sans rien refaire. Contexte : salaires temps 1 (docs/SUIVI-EMPLOYES.md) et temps 2 (docs/SUIVI-SALAIRES-T2.md) sont publiés.
+
+## Décisions de Gérard (17 déc 2026)
+Il veut les 3 : (1) lignes libres dans la paie : nom libre, « en plus » ou « en moins », montant, case « entre dans le calcul des cotisations » (cochée par défaut pour « en plus » ; les retenues ne changent jamais les cotisations) ; (2) motifs enregistrés réutilisables (nom, sens, montant facultatif, case cotisations) ; (3) type d'absence « Autre » : motif libre + payé ou non (non payé → retenue proposée comme une absence non payée). Rien n'est publié sans son « publie ».
+
+## Règles
+Design intact, mode entreprise + propriétaire seul, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »), traductions fr/en/es/ar, tests dans docs/tests-motifs/ (harnais copié de docs/tests-salaires-t2/leaves.cjs), commit + push à chaque étape.
+
+## Étapes
+- [ ] M1 Base v33 : colonne payrolls.lines (jsonb), table payroll_presets, absence « other » (label + paid), validate_payroll avec p_lines ; appliquée + dry-run.
+- [ ] M2 Lignes libres dans la paie (+ case cotisations, calcul auto, envoi à validate_payroll).
+- [ ] M3 Motifs enregistrés (écran de gestion + insertion en un clic dans la paie).
+- [ ] M4 Absence « Autre » (formulaire, liste, retenue proposée si non payée).
+- [ ] M5 Bulletin PDF avec les lignes libres + vérification finale + preview, attendre « publie ».
+
+## Journal
+- 2026-12-17 : plan écrit, schema_v33.sql écrit (pas encore appliqué).
