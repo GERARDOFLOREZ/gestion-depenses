@@ -17,7 +17,7 @@ export function computeContributions(rates, gross) {
 
 /** Jours d'absence d'un employé pour un mois (AAAA-MM), rattachés au mois de début de l'absence. */
 export function leaveDaysFor(leaves, employeeId, month, kind) {
-  return round2((leaves || []).filter((l) => l.employee_id === employeeId && l.kind === kind && String(l.start_date).slice(0, 7) === month).reduce((s, l) => s + Number(l.days), 0));
+  return round2((leaves || []).filter((l) => l.employee_id === employeeId && (l.kind === kind || (kind === 'unpaid' && l.kind === 'other' && l.paid === false)) && String(l.start_date).slice(0, 7) === month).reduce((s, l) => s + Number(l.days), 0));
 }
 
 /** Retenue pour absence non payée : salaire de base ÷ 30 × jours (le patron peut la modifier). */

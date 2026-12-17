@@ -23,3 +23,6 @@ assert.equal(unpaidDeduction(3000, 5), 500);
 assert.equal(unpaidDeduction(3100, 1), 103.33);
 assert.equal(leaveDaysFor([{ employee_id: 'e', kind: 'unpaid', start_date: '2026-12-02', days: 3 }, { employee_id: 'e', kind: 'paid', start_date: '2026-12-02', days: 9 }, { employee_id: 'e', kind: 'unpaid', start_date: '2026-11-30', days: 4 }], 'e', '2026-12', 'unpaid'), 3);
 console.log('CALC2 OK');
+// absence « Autre » : non payée = retenue ; payée = pas de retenue
+assert.equal(leaveDaysFor([{ employee_id: 'e', kind: 'other', paid: false, start_date: '2026-12-03', days: 2 }, { employee_id: 'e', kind: 'other', paid: true, start_date: '2026-12-04', days: 5 }, { employee_id: 'e', kind: 'unpaid', start_date: '2026-12-05', days: 1 }], 'e', '2026-12', 'unpaid'), 3);
+console.log('CALC3 OK');
