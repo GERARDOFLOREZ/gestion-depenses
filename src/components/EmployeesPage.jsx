@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
 import PayrollRatesPanel from './PayrollRatesPanel';
 import LeavesPanel from './LeavesPanel';
+import PayrollPresetsPanel from './PayrollPresetsPanel';
 import { buildPayslipPdf } from '../utils/payslip';
 import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount, linesTotals } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
@@ -38,6 +39,7 @@ function EmployeesPage() {
   const payrolls = useSupabaseTable('payrolls', { orderBy: 'month' });
   const advances = useSupabaseTable('salary_advances', { orderBy: 'date' });
   const leaves = useSupabaseTable('employee_leaves', { orderBy: 'start_date' });
+  const presets = useSupabaseTable('payroll_presets', { orderBy: 'position', ascending: true });
   const rates = useSupabaseTable('payroll_rates', { orderBy: 'position', ascending: true });
   const { accounts, getAccountCurrency } = useAccounts();
   const { spaces, currentSpace } = useSpace();
@@ -125,7 +127,7 @@ function EmployeesPage() {
     const lt = linesTotals(pay.lines);
     return round2(num(pay.base) + num(pay.bonus) + lt.plus - num(pay.deductions) - lt.minus - num(pay.socialEmp) - taken);
   };
-  const addLine = (sign = 'plus', preset = null) => setPay({ ...pay, lines: [...pay.lines, { id: Date.now() + Math.random(), label: preset?.label ?? '', sign: preset?.sign ?? sign, amount: preset?.amount != null ? String(preset.amount) : '', social: preset ? !!preset.social : sign === 'plus' }] });
+  const addLine = (sign = 'plus', preset = null) => setPay({ ...pay, lines: [...pay.lines, { id: pay.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1, label: preset?.label ?? '', sign: preset?.sign ?? sign, amount: preset?.amount != null ? String(preset.amount) : '', social: preset ? !!preset.social : sign === 'plus' }] });
   const setLine = (id, patch) => setPay({ ...pay, lines: pay.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
   const removeLine = (id) => setPay({ ...pay, lines: pay.lines.filter((l) => l.id !== id) });
   const applyOvertime = () => {
@@ -381,6 +383,11 @@ function EmployeesPage() {
                       </div>
                       <div className="hint">
                         <strong>➕ {t('Autres motifs (lignes libres)')}</strong>
+                        {presets.rows.length > 0 && (
+                          <p className="prod-actions-row"><span className="prod-actions">
+                            {presets.rows.map((x) => <button key={x.id} type="button" className="prod-action" onClick={() => addLine(x.sign, x)}>{x.sign === 'plus' ? '+' : '−'} {x.label}</button>)}
+                          </span></p>
+                        )}
                         {pay.lines.map((l, i) => (
                           <div key={l.id} className="form-row">
                             <div className="form-group"><label htmlFor={`p-l-name-${i}`}>{t('Nom')}</label><input id={`p-l-name-${i}`} maxLength={60} value={l.label} onChange={(e) => setLine(l.id, { label: e.target.value })} placeholder={t('Ex. : Prime de transport')} /></div>
@@ -391,6 +398,9 @@ function EmployeesPage() {
                             <div className="form-group"><label htmlFor={`p-l-amt-${i}`}>{t('Montant')}</label><input id={`p-l-amt-${i}`} type="number" min="0" step="0.01" value={l.amount} onChange={(e) => setLine(l.id, { amount: e.target.value })} /></div>
                             {l.sign === 'plus' && (
                               <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input id={`p-l-soc-${i}`} type="checkbox" checked={l.social} onChange={(e) => setLine(l.id, { social: e.target.checked })} /> {t('Entre dans le calcul des cotisations')}</label>
+                            )}
+                            {l.label.trim() && !presets.rows.some((x) => x.label === l.label.trim() && x.sign === l.sign) && (
+                              <button type="button" className="prod-action" onClick={() => presets.add({ label: l.label.trim(), sign: l.sign, amount: Number(l.amount) > 0 ? Number(l.amount) : null, social: l.sign === 'plus' ? l.social : false, position: presets.rows.length })}>💾 {t('Enregistrer ce motif')}</button>
                             )}
                             <button type="button" className="prod-action" onClick={() => removeLine(l.id)}>🗑️ {t('Supprimer')}</button>
                           </div>
@@ -470,7 +480,7 @@ function EmployeesPage() {
       )}
 
       {view === 'leaves' && <LeavesPanel leaves={leaves} employees={employees.rows} />}
-      {view === 'rates' && <PayrollRatesPanel rates={rates} />}
+      {view === 'rates' && <><PayrollRatesPanel rates={rates} /><PayrollPresetsPanel presets={presets} /></>}
 
       {view === 'advances' && (
         <>
