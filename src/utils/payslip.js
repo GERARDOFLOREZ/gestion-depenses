@@ -22,8 +22,12 @@ export async function buildPayslipPdf({ company, employee, payroll, currency }) 
   line(`Payée le : ${payroll.paid_on}`, 11, 10);
   if (payroll.cancelled_at) line(`PAIE ANNULÉE le ${String(payroll.cancelled_at).slice(0, 10)} — ${payroll.cancel_reason || ''}`, 11, 8, true);
   row('Salaire de base', money(payroll.base));
-  row('Primes et heures supplémentaires', money(payroll.bonus));
-  row('Retenues (absences…)', `- ${money(payroll.deductions)}`);
+  const lines = Array.isArray(payroll.lines) ? payroll.lines : [];
+  const sumOf = (sign) => lines.filter((l) => l.sign === sign).reduce((s2, l) => s2 + n(l.amount), 0);
+  row('Primes et heures supplémentaires', money(n(payroll.bonus) - sumOf('plus')));
+  for (const l of lines.filter((x) => x.sign === 'plus')) row(`   + ${String(l.label).slice(0, 50)}`, money(l.amount));
+  row('Retenues (absences…)', `- ${money(n(payroll.deductions) - sumOf('minus'))}`);
+  for (const l of lines.filter((x) => x.sign === 'minus')) row(`   - ${String(l.label).slice(0, 50)}`, `- ${money(l.amount)}`);
   row('Cotisations retenues sur le salarié', `- ${money(payroll.social_employee)}`);
   row('Avances déduites', `- ${money(payroll.advances_deducted)}`);
   doc.line(15, y - 3, 195, y - 3); y += 2;
