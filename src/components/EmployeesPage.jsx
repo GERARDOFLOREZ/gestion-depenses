@@ -1,6 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseTable } from '../hooks/useSupabaseTable';
+import PayrollRatesPanel from './PayrollRatesPanel';
+import LeavesPanel from './LeavesPanel';
+import { buildPayslipPdf } from '../utils/payslip';
+import { computeContributions, leaveDaysFor, unpaidDeduction, overtimeAmount } from '../utils/payrollCalc';
 import { useAccounts } from '../hooks/useAccounts';
 import { useSpace } from '../hooks/useSpace';
 import { ExpenseContext } from '../context/ExpenseContext';
@@ -33,6 +37,8 @@ function EmployeesPage() {
   const employees = useSupabaseTable('employees', { orderBy: 'name', ascending: true });
   const payrolls = useSupabaseTable('payrolls', { orderBy: 'month' });
   const advances = useSupabaseTable('salary_advances', { orderBy: 'date' });
+  const leaves = useSupabaseTable('employee_leaves', { orderBy: 'start_date' });
+  const rates = useSupabaseTable('payroll_rates', { orderBy: 'position', ascending: true });
   const { accounts, getAccountCurrency } = useAccounts();
   const { spaces, currentSpace } = useSpace();
   const expenseCtx = useContext(ExpenseContext);
@@ -108,7 +114,7 @@ function EmployeesPage() {
     setPayFor(emp.id);
     setPay({
       base: String(emp.base_salary ?? ''), bonus: '', deductions: '', socialEmp: '', socialBoss: '', note: '',
-      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '',
+      date: getTodayISO(), account: defaultAccount, dest: '', destAmount: '', otHours: '', otRate: '', otPct: '25', otApplied: 0,
       deduct: Object.fromEntries(mine.map((a) => [a.id, true])),
     });
     setError(''); setNotice('');
@@ -117,6 +123,18 @@ function EmployeesPage() {
     if (!pay) return 0;
     const taken = emp.is_owner ? 0 : pending.filter((a) => a.employee_id === emp.id && pay.deduct[a.id]).reduce((s, a) => s + Number(a.amount), 0);
     return round2(num(pay.base) + num(pay.bonus) - num(pay.deductions) - num(pay.socialEmp) - taken);
+  };
+  const applyOvertime = () => {
+    const amount = overtimeAmount(pay.otHours, pay.otRate, pay.otPct);
+    setPay({ ...pay, bonus: String(round2(num(pay.bonus) - pay.otApplied + amount)), otApplied: amount });
+  };
+  const applyAbsences = (emp) => {
+    const days = leaveDaysFor(leaves.rows, emp.id, month, 'unpaid');
+    setPay({ ...pay, deductions: String(unpaidDeduction(pay.base, days)) });
+  };
+  const calcSocial = () => {
+    const res = computeContributions(rates.rows, num(pay.base) + num(pay.bonus));
+    setPay({ ...pay, socialEmp: String(res.employee), socialBoss: String(res.employer), calcLines: res.lines });
   };
   const validatePay = async (emp) => {
     if (!pay.account) return setError(t('Choisissez le compte qui paie.'));
@@ -141,6 +159,16 @@ function EmployeesPage() {
     setCancelFor(null); setCancelReason(''); setError('');
     setNotice(t('Paie annulée.'));
     await sync();
+  };
+  const downloadPayslip = async (emp, p) => {
+    try {
+      const bytes = await buildPayslipPdf({ company: currentSpace?.name ?? '', employee: emp, payroll: p, currency: curOf(p.account_id)?.code ?? '' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      a.download = `Bulletin ${String(p.month).slice(0, 7)} - ${emp.name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setNotice(e.message || String(e)); }
   };
   const inGrace = (p) => nowMs < new Date(p.created_at).getTime() + 24 * 3600 * 1000;
 
@@ -173,8 +201,8 @@ function EmployeesPage() {
         <p key={x.id} className="form-error" role="alert">⏰ {t('Contrat de {name} : fin le {date}', { name: x.name, date: formatDate(x.contract_end) })}</p>
       ))}
       <div className="expense-form">
-        <div className="segmented" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}>
-          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')]].map(([id, label]) => (
+        <div className="segmented" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', marginBottom: 0 }}>
+          {[['staff', '👥 ' + t('Fiches')], ['pay', '💶 ' + t('Paie du mois')], ['advances', '🤲 ' + t('Avances')], ['leaves', '🏖️ ' + t('Absences')], ['rates', '% ' + t('Cotisations')]].map(([id, label]) => (
             <button key={id} type="button" className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => { setView(id); setError(''); }}>{label}</button>
           ))}
         </div>
@@ -312,6 +340,7 @@ function EmployeesPage() {
                         <span>{t('Net')} <strong>{formatAmount(Number(done.net), curOf(done.account_id))}</strong></span>
                       </p>
                       <p className="hint">{t('Salaire de base')} {Number(done.base).toLocaleString()} · {t('Prime')} {Number(done.bonus).toLocaleString()} · {t('Retenues')} {Number(done.deductions).toLocaleString()} · {t('Avances déduites')} {Number(done.advances_deducted).toLocaleString()} · {t('Charges sociales')} {round2(Number(done.social_employee) + Number(done.social_employer)).toLocaleString()}</p>
+                      <p className="prod-actions-row"><span className="prod-actions"><button type="button" className="prod-action" onClick={() => downloadPayslip(emp, done)}>📄 {t('Bulletin PDF')}</button></span></p>
                       {cancelFor === done.id ? (
                         <div>
                           {error && <p className="form-error">{error}</p>}
@@ -334,11 +363,39 @@ function EmployeesPage() {
                         <div className="form-group"><label htmlFor="p-base">{t('Salaire de base')}</label><input id="p-base" type="number" min="0" step="0.01" value={pay.base} onChange={(e) => setPay({ ...pay, base: e.target.value })} /></div>
                         <div className="form-group"><label htmlFor="p-bonus">{t('Prime / heures supplémentaires')}</label><input id="p-bonus" type="number" min="0" step="0.01" value={pay.bonus} onChange={(e) => setPay({ ...pay, bonus: e.target.value })} /></div>
                       </div>
+                      <div className="hint">
+                        <strong>⏱️ {t('Heures supplémentaires (facultatif)')}</strong>
+                        <div className="form-row">
+                          <div className="form-group"><label htmlFor="p-ot-h">{t('Heures')}</label><input id="p-ot-h" type="number" min="0" step="0.25" value={pay.otHours} onChange={(e) => setPay({ ...pay, otHours: e.target.value })} /></div>
+                          <div className="form-group"><label htmlFor="p-ot-r">{t('Taux horaire normal')}</label><input id="p-ot-r" type="number" min="0" step="0.01" value={pay.otRate} onChange={(e) => setPay({ ...pay, otRate: e.target.value })} /></div>
+                          <div className="form-group"><label htmlFor="p-ot-p">{t('Majoration (%)')}</label><input id="p-ot-p" type="number" min="0" step="0.1" value={pay.otPct} onChange={(e) => setPay({ ...pay, otPct: e.target.value })} /></div>
+                        </div>
+                        <button type="button" className="prod-action" onClick={applyOvertime}>{t('Ajouter aux primes')}</button>
+                        {pay.otApplied > 0 && <p>{t('{amount} ajoutés aux primes (heures × taux × majoration). Taux et majoration : à vérifier avec votre comptable.', { amount: pay.otApplied.toLocaleString() })}</p>}
+                      </div>
                       <div className="form-row">
                         <div className="form-group"><label htmlFor="p-ded">{t('Retenues (absences…)')}</label><input id="p-ded" type="number" min="0" step="0.01" value={pay.deductions} onChange={(e) => setPay({ ...pay, deductions: e.target.value })} /></div>
                         <div className="form-group"><label htmlFor="p-soc-e">{t('Cotisations retenues sur le salarié')}</label><input id="p-soc-e" type="number" min="0" step="0.01" value={pay.socialEmp} onChange={(e) => setPay({ ...pay, socialEmp: e.target.value })} /></div>
                       </div>
+                      {(() => {
+                        const d = leaveDaysFor(leaves.rows, emp.id, month, 'unpaid');
+                        return d > 0 ? (
+                          <p className="hint" role="status">
+                            {t('{n} jour(s) d’absence non payée ce mois-ci : retenue proposée {amount} (salaire de base ÷ 30 × jours).', { n: d, amount: unpaidDeduction(pay.base, d).toLocaleString() })}{' '}
+                            <button type="button" className="prod-action" onClick={() => applyAbsences(emp)}>{t('Appliquer la retenue')}</button>
+                          </p>
+                        ) : null;
+                      })()}
                       <div className="form-group"><label htmlFor="p-soc-b">{t('Part patronale (à votre charge)')}</label><input id="p-soc-b" type="number" min="0" step="0.01" value={pay.socialBoss} onChange={(e) => setPay({ ...pay, socialBoss: e.target.value })} /></div>
+                      {rates.rows.length > 0 && (
+                        <div className="hint">
+                          <button type="button" className="prod-action" onClick={calcSocial}>🧮 {t('Calculer les cotisations')}</button>
+                          {pay.calcLines && pay.calcLines.map((l) => (
+                            <p key={l.id}>{l.label} ({l.kind === 'employee' ? t('salarié') : t('employeur')}) : {l.amount.toLocaleString()} <span>({t('sur')} {l.base.toLocaleString()})</span></p>
+                          ))}
+                          {pay.calcLines && <p>{t('Calcul modifiable : ajuste les montants ci-dessus avant de valider. À vérifier avec votre comptable.')}</p>}
+                        </div>
+                      )}
                       {mine.length > 0 && (
                         <div className="hint" role="group" aria-label={t('Avances en attente')}>
                           <strong>💡 {t('Avances en attente')}</strong>
@@ -387,6 +444,9 @@ function EmployeesPage() {
           </ul>
         </>
       )}
+
+      {view === 'leaves' && <LeavesPanel leaves={leaves} employees={employees.rows} />}
+      {view === 'rates' && <PayrollRatesPanel rates={rates} />}
 
       {view === 'advances' && (
         <>
