@@ -13,7 +13,7 @@ Design intact, mode entreprise + propriétaire seul, eslint = 20, `node /tmp/cla
 - [x] M2 Lignes libres dans la paie (+ case cotisations, calcul auto, envoi à validate_payroll).
 - [x] M3 Motifs enregistrés (écran de gestion + insertion en un clic dans la paie).
 - [x] M4 Absence « Autre » (formulaire, liste, retenue proposée si non payée).
-- [ ] M5 Bulletin PDF avec les lignes libres + vérification finale + preview, attendre « publie ».
+- [x] M5 Bulletin PDF avec les lignes libres + vérification finale + preview, attendre « publie ».
 
 ## Journal
 - 2026-12-17 : plan écrit, schema_v33.sql écrit (pas encore appliqué).
@@ -21,3 +21,4 @@ Design intact, mode entreprise + propriétaire seul, eslint = 20, `node /tmp/cla
 - 2026-12-17 : M2 faite (lignes libres dans la paie : nom, en plus/en moins, montant, case cotisations ; totaux ajoutés à prime/retenue, p_lines envoyé ; docs/tests-motifs/lines.cjs TOUT PASSE ; anciens tests OK ; lint 20). Prochaine : M3 (motifs enregistrés).
 - 2026-12-17 : M3 faite (PayrollPresetsPanel.jsx sous l'onglet Cotisations ; boutons de motifs dans la paie ; « Enregistrer ce motif » sur une ligne ; presets.cjs TOUT PASSE ; lint 20). Prochaine : M4 (absence Autre).
 - 2026-12-17 : M4 faite (absence « Autre » : motif libre + payée ou non ; non payée → comptée dans la retenue proposée ; leave-other.cjs + calc.test.mjs OK ; lint 20). Prochaine : M5 (bulletin PDF avec lignes libres + vérification finale + preview).
+- 2026-12-17 : M5 faite (bulletin PDF avec lignes libres ; payslip-lines.cjs OK). Vérification finale : 26 scénarios Playwright + calc/xlsx TOUT PASSE, lint 20, traductions OK, advisors sécurité sans nouveau défaut. EN ATTENTE du « publie » de Gérard.
