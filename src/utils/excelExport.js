@@ -1,0 +1,72 @@
+import { t } from '../i18n';
+import { buildXlsx } from './xlsx';
+
+const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+
+/**
+ * Construit les feuilles Excel d'une période. Une feuille par type, une colonne Devise
+ * (les devises ne sont jamais additionnées entre elles).
+ * include = { expenses, incomes, payrolls, debts, transfers } (booléens)
+ */
+export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
+  const acc = (id) => accounts.find((a) => a.id === id);
+  const accName = (id) => acc(id)?.name ?? '';
+  const accCur = (r) => r.credit_currency || acc(r.account_id)?.currency || '';
+  const sheets = [];
+
+  if (include.expenses) {
+    sheets.push({
+      name: t('Dépenses'),
+      columns: [
+        { header: t('Date'), type: 'date', width: 12 }, { header: t('Libellé'), width: 32 }, { header: t('Catégorie'), width: 20 },
+        { header: t('Montant'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Compte'), width: 20 }, { header: t('Statut'), width: 12 },
+      ],
+      rows: expenses.map((e) => [e.date, e.label, getExpenseCategory ? getExpenseCategory(e.category).label : e.category, num(e.amount), accCur(e), accName(e.account_id), e.status === 'planned' ? t('Prévu') : t('Payé')]),
+    });
+  }
+  if (include.incomes) {
+    sheets.push({
+      name: t('Revenus'),
+      columns: [
+        { header: t('Date'), type: 'date', width: 12 }, { header: t('Libellé'), width: 32 }, { header: t('Catégorie'), width: 20 },
+        { header: t('Montant'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Compte'), width: 20 },
+      ],
+      rows: incomes.map((i) => [i.date, i.label, getIncomeCategory ? getIncomeCategory(i.category).label : i.category, num(i.amount), accCur(i), accName(i.account_id)]),
+    });
+  }
+  if (include.payrolls) {
+    const emp = (id) => employees.find((e) => e.id === id)?.name ?? '';
+    sheets.push({
+      name: t('Paies'),
+      columns: [
+        { header: t('Mois'), width: 10 }, { header: t('Date de paiement'), type: 'date', width: 14 }, { header: t('Employé'), width: 24 },
+        { header: t('Salaire de base'), width: 14 }, { header: t('Primes'), width: 12 }, { header: t('Retenues'), width: 12 }, { header: t('Avances déduites'), width: 14 },
+        { header: t('Cotisations salarié'), width: 16 }, { header: t('Cotisations employeur'), width: 18 }, { header: t('Net payé'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 12 },
+      ],
+      rows: payrolls.map((p) => [String(p.month).slice(0, 7), p.paid_on, emp(p.employee_id), num(p.base), num(p.bonus), num(p.deductions), num(p.advances_deducted), num(p.social_employee), num(p.social_employer), num(p.net), acc(p.account_id)?.currency ?? '', p.cancelled_at ? t('Annulée') : t('Valide')]),
+    });
+  }
+  if (include.debts) {
+    sheets.push({
+      name: t('Dettes'),
+      columns: [
+        { header: t('Personne'), width: 24 }, { header: t('Sens'), width: 16 }, { header: t('Montant'), width: 14 }, { header: t('Déjà réglé'), width: 14 },
+        { header: t('Reste'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Échéance'), type: 'date', width: 12 },
+      ],
+      rows: debts.map((d) => [d.person, d.direction === 'owed_to_me' ? t('On me doit') : t('Je dois'), num(d.amount), num(d.paid_amount), Math.round((Number(d.amount) - Number(d.paid_amount || 0)) * 100) / 100, d.currency, d.due_date]),
+    });
+  }
+  if (include.transfers) {
+    sheets.push({
+      name: t('Virements'),
+      columns: [
+        { header: t('Date'), type: 'date', width: 12 }, { header: t('Type'), width: 12 }, { header: t('Sens'), width: 10 },
+        { header: t('Montant envoyé'), width: 14 }, { header: t('Montant reçu'), width: 14 }, { header: t('Note'), width: 30 },
+      ],
+      rows: transfers.map((x) => [x.date, x.kind, x.from_space_id === spaceId ? t('Sortie') : t('Entrée'), num(x.amount), num(x.to_amount), x.note ?? '']),
+    });
+  }
+  return sheets;
+}
+
+export const buildExportXlsx = (args) => buildXlsx(buildExportSheets(args));
