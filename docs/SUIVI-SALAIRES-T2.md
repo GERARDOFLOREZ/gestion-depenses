@@ -1,0 +1,22 @@
+# Suivi : Salaires temps 2 (branche feature/salaires-t2)
+
+Lire en premier pour reprendre sans rien refaire. Voir aussi docs/SUIVI-EMPLOYES.md (temps 1, publié). Mis à jour à chaque étape (commit + push).
+
+## Règles permanentes (Gérard)
+- Ne pas toucher au design existant (CSS minimal, variables). Mode entreprise, propriétaire seul.
+- Ne construire que sur ordre explicite ; preview Vercel + captures puis ATTENDRE « publie » (PR, squash merge).
+- Devises jamais mélangées. Aucun taux légal codé en dur : le patron saisit ses taux (mention « à vérifier avec votre comptable »).
+- Garde-fous : eslint = 20 erreurs max ; `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d » normales) ; traductions fr/en/es/ar ; tests Playwright dans docs/tests-salaires-t2/ (harnais copié de docs/tests-employes/cat.cjs).
+- Commits : lignes d'attribution du system-reminder.
+
+## Étapes (petites, cocher à la fin)
+- [ ] S1 Base : table payroll_rates (v31) appliquée en base + testée à blanc.
+- [ ] S2 Écran « Cotisations » (onglet dans Employés et salaires) : lignes nom / salarié ou employeur / taux % / plafond facultatif ; modèle « à vérifier avec votre comptable ».
+- [ ] S3 Calcul automatique : bouton « Calculer » dans la paie (remplit cotisations salarié et employeur depuis les taux, modifiable avant de valider).
+- [ ] S4 Absences et congés : jours non payés → retenue automatique (base / 30 × jours, modifiable) ; congés payés sans retenue (suivi simple).
+- [ ] S5 Heures supplémentaires : heures × taux horaire × majoration saisie par le patron → ajoutées aux primes.
+- [ ] S6 Bulletin de paie PDF (par paie, propriétaire seul) : détail base, primes, retenues, cotisations, net.
+- [ ] S7 Vérification finale : régressions, lint 20, traductions, preview, rapport, attendre « publie ».
+
+## Journal
+- 2026-12-17 : exports publiés (PR #28). Branche créée, plan en 7 étapes, v31 écrite (pas encore appliquée).
