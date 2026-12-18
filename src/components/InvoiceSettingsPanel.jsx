@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { useSpace } from '../hooks/useSpace';
+import { t } from '../i18n';
+
+const blank = { legal_name: '', address: '', tax_id: '', phone: '', vat_enabled: false, vat_default_rate: '0', prefix: 'F', payment_terms: '', footer: '' };
+
+/** Réglages de facturation d'une activité : identité sur les factures, TVA facultative (taux saisi par le patron), préfixe du numéro. */
+function InvoiceSettingsPanel({ onSaved }) {
+  const { spaceId, currentSpace } = useSpace();
+  const [form, setForm] = useState(blank);
+  const [exists, setExists] = useState(false);
+  const [counter, setCounter] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const { data } = await supabase.from('invoice_settings').select('*').eq('space_id', spaceId).maybeSingle();
+      if (off) return;
+      if (data) {
+        setExists(true);
+        setCounter({ year: data.counter_year, next: data.next_number });
+        setForm({
+          legal_name: data.legal_name ?? '', address: data.address ?? '', tax_id: data.tax_id ?? '', phone: data.phone ?? '',
+          vat_enabled: !!data.vat_enabled, vat_default_rate: String(data.vat_default_rate ?? 0), prefix: data.prefix ?? 'F',
+          payment_terms: data.payment_terms ?? '', footer: data.footer ?? '',
+        });
+      } else {
+        setExists(false);
+        setForm({ ...blank, legal_name: currentSpace?.name ?? '' });
+      }
+      setLoaded(true);
+    })();
+    return () => { off = true; };
+  }, [spaceId, currentSpace?.name, tick]);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError(''); setDone('');
+    const rate = Number(String(form.vat_default_rate).replace(',', '.'));
+    const prefix = form.prefix.trim();
+    if (!prefix || prefix.length > 10 || /[^A-Za-z0-9_-]/.test(prefix)) return setError(t('Le préfixe doit faire 1 à 10 caractères (lettres, chiffres, - ou _).'));
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return setError(t('Le taux de TVA doit être entre 0 et 100 %.'));
+    if (!form.legal_name.trim()) return setError(t('Indique le nom de ton entreprise : il apparaît sur les factures.'));
+    const fields = {
+      legal_name: form.legal_name.trim(), address: form.address.trim() || null, tax_id: form.tax_id.trim() || null, phone: form.phone.trim() || null,
+      vat_enabled: form.vat_enabled, vat_default_rate: rate, prefix, payment_terms: form.payment_terms.trim() || null, footer: form.footer.trim() || null,
+    };
+    setBusy(true);
+    const res = exists
+      ? await supabase.from('invoice_settings').update(fields).eq('space_id', spaceId)
+      : await supabase.from('invoice_settings').insert({ ...fields, space_id: spaceId });
+    setBusy(false);
+    if (res.error) return setError(t("Impossible d'enregistrer les réglages."));
+    setDone(t('Réglages enregistrés.'));
+    setTick((n) => n + 1);
+    onSaved?.();
+  };
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  if (!loaded) return <p className="hint">{t('Chargement...')}</p>;
+
+  return (
+    <form className="expense-form" onSubmit={save}>
+      <h3>{t('Réglages de facturation')}</h3>
+      <p className="hint">{t('Ces informations apparaissent sur tes factures. Rien n’est imposé : à vérifier avec votre comptable (mentions obligatoires, TVA).')}</p>
+      {error && <p className="form-error">{error}</p>}
+      {done && <p className="form-info">{done}</p>}
+      <div className="form-group"><label htmlFor="is-name">{t('Nom de l’entreprise')}</label><input id="is-name" maxLength={120} value={form.legal_name} onChange={set('legal_name')} /></div>
+      <div className="form-group"><label htmlFor="is-address">{t('Adresse')}</label><input id="is-address" maxLength={300} value={form.address} onChange={set('address')} /></div>
+      <div className="form-row">
+        <div className="form-group"><label htmlFor="is-taxid">{t('Identifiant fiscal / ICE (facultatif)')}</label><input id="is-taxid" maxLength={60} value={form.tax_id} onChange={set('tax_id')} /></div>
+        <div className="form-group"><label htmlFor="is-phone">{t('Téléphone (facultatif)')}</label><input id="is-phone" maxLength={40} value={form.phone} onChange={set('phone')} /></div>
+      </div>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input id="is-vat" type="checkbox" checked={form.vat_enabled} onChange={(e) => setForm({ ...form, vat_enabled: e.target.checked })} /> {t('Mes factures comportent la TVA')}
+      </label>
+      {form.vat_enabled && (
+        <div className="form-group"><label htmlFor="is-rate">{t('Taux de TVA proposé par défaut (%)')}</label><input id="is-rate" type="text" inputMode="decimal" value={form.vat_default_rate} onChange={set('vat_default_rate')} /></div>
+      )}
+      <div className="form-group">
+        <label htmlFor="is-prefix">{t('Préfixe du numéro')}</label>
+        <input id="is-prefix" maxLength={10} value={form.prefix} onChange={set('prefix')} />
+        <p className="hint">{t('Exemple de numéro : {example}. Le numéro est attribué automatiquement, sans trou, et repart à 1 chaque année.', { example: `${form.prefix.trim() || 'F'}-${new Date().getFullYear()}-${String(counter && counter.year === new Date().getFullYear() ? counter.next : 1).padStart(4, '0')}` })}</p>
+      </div>
+      <div className="form-group"><label htmlFor="is-terms">{t('Conditions de paiement (facultatif)')}</label><input id="is-terms" maxLength={300} value={form.payment_terms} onChange={set('payment_terms')} placeholder={t('Ex. : Paiement à 30 jours')} /></div>
+      <div className="form-group"><label htmlFor="is-footer">{t('Pied de page (facultatif)')}</label><input id="is-footer" maxLength={300} value={form.footer} onChange={set('footer')} placeholder={t('Ex. : Merci de votre confiance')} /></div>
+      <button type="submit" className="prod-action" disabled={busy}>{t('Enregistrer')}</button>
+    </form>
+  );
+}
+
+export default InvoiceSettingsPanel;
