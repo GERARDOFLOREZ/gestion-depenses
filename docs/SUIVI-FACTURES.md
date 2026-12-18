@@ -14,7 +14,7 @@ Reprendre ici sans rien refaire.
 Design intact, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »), traductions fr/en/es/ar, tests dans docs/tests-factures/ (harnais copié de docs/tests-motifs/lines.cjs), commit + push à chaque étape, attendre « publie ».
 
 ## Étapes
-- [ ] F1 Base v34 : invoice_settings, invoices, calcul des totaux, issue_invoice / mark_invoice_paid / cancel_invoice ; appliquée + dry-run.
+- [x] F1 Base v34 : invoice_settings, invoices, calcul des totaux, issue_invoice / mark_invoice_paid / cancel_invoice ; appliquée + dry-run.
 - [ ] F2 Réglages de facturation (identité de l'entreprise, TVA facultative, préfixe, conditions de paiement, pied de page).
 - [ ] F3 Page Factures : liste + éditeur de brouillon (client, lignes, totaux en direct).
 - [ ] F4 Émettre (numéro), annuler (motif), marquer payée (recette).
@@ -23,3 +23,4 @@ Design intact, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »)
 
 ## Journal
 - 2026-12-17 : plan écrit, schema_v34.sql écrit (pas encore appliqué).
+- 2026-12-18 : F1 faite (v34 appliquée + correctif des droits de colonnes ; dry-run : numéros FAC-2026-0001/0002, repart à 0001 en 2027, TVA 3.50 sur 55 HT, émise verrouillée, ré-émission/sans client/sans lignes/quantité 0 refusés, recette TTC créée au paiement, payée non annulable, annulation avec motif, compteur non modifiable par l'écran, autre utilisateur 0 facture). Prochaine : F2 (réglages de facturation).

@@ -26,7 +26,8 @@ create policy invoice_settings_insert on public.invoice_settings for insert
 -- le compteur ne se modifie que par la fonction d'émission : l'écran ne peut pas le toucher
 create policy invoice_settings_update on public.invoice_settings for update using (space_id in (select private.owned_space_ids()))
   with check (space_id in (select private.owned_space_ids()));
-revoke update (counter_year, next_number, user_id, space_id) on public.invoice_settings from authenticated;
+revoke update on public.invoice_settings from authenticated;
+grant update (legal_name, address, tax_id, phone, vat_enabled, vat_default_rate, prefix, payment_terms, footer) on public.invoice_settings to authenticated;
 
 create table if not exists public.invoices (
   id uuid primary key default gen_random_uuid(),
