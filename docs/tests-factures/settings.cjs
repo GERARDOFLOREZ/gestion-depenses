@@ -107,6 +107,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   let c = await open(browser, { chosen: SHARED, spaces: SP, memberships: [] });
   await c.page.click('.menu-btn');
   await c.page.click('.side-link:has-text("Factures")');
+  await c.page.click('.segmented button:has-text("Réglages")');
   await c.page.waitForSelector('#is-name');
   check((await c.page.inputValue('#is-name')) === 'Boulangerie Amal', 'nom proposé = nom de l’activité');
   check((await c.page.inputValue('#is-prefix')) === 'F', 'préfixe F par défaut');
@@ -135,6 +136,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   c = await open(browser, { chosen: SHARED, spaces: SP, memberships: [] });
   await c.page.click('.menu-btn');
   await c.page.click('.side-link:has-text("Factures")');
+  await c.page.click('.segmented button:has-text("Réglages")');
   await c.page.waitForSelector('#is-name');
   check((await c.page.inputValue('#is-name')) === 'Amal SARL' && (await c.page.inputValue('#is-prefix')) === 'FAC', 'réglages existants chargés');
   check((await c.page.textContent('.hint >> nth=1')).includes('-0012'), 'prochain numéro affiché : ' + (await c.page.textContent('.hint >> nth=1')));
