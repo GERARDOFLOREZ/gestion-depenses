@@ -7,7 +7,7 @@ export function buildReportData({ expenses = [], incomes = [], accounts = [], ge
   const per = {};
   const slot = (c) => (per[c] ||= { sales: 0, other: 0, expenses: 0, cats: {} });
   for (const e of expenses) {
-    if (e.status === 'planned') continue;
+    if (e.status === 'planned' || e.category === 'tva_rendue') continue;
     const s = slot(cur(e));
     s.expenses += Number(e.amount);
     s.cats[e.category] = (s.cats[e.category] || 0) + Number(e.amount);

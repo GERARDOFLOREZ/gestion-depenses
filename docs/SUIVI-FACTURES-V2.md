@@ -26,9 +26,10 @@ La facture garde `income_id` (ventes) et reçoit `vat_income_id`.
 ## Étape 2 — facture d'avoir (découpage)
 Règles : avoir sur facture NON payée = réduit le montant encaissé (mark_invoice_paid encaisse le net ; tout avoiré → « fully_credited », il faut annuler la facture) ; sur facture payée = remboursement (B2). Plafond : total des avoirs ≤ total de la facture. Numéro AV-AAAA-0001 (compteur et préfixe séparés). Un avoir est une ligne de `invoices` (kind='credit_note', original_invoice_id).
 - [x] B1 SQL v36 APPLIQUÉE (+ rollback_v36) : dry-run OK (AV-2026-0001…, ré-émission refusée, dépassement refusé, tout avoiré non payable, net encaissé ventes 100 + TVA 20, original non émise refusée, avoir sans original refusé, faux « émis » refusé, autre utilisateur refusé)
-- [ ] B2 SQL v37 refund_credit_note (avoir sur facture payée → dépense « Remboursement client » HT + dépense « TVA rendue » exclue des résultats) + exclusions côté appli
+- [x] B2 SQL v37 refund_credit_note (avoir sur facture payée → dépense « Remboursement client » HT + dépense « TVA rendue » exclue des résultats) + exclusions côté appli
 - [ ] B3 Écran : bouton « Créer un avoir » (facture émise/payée), éditeur (lignes reprises, quantités ≤ original), liste AV, émettre, rembourser, PDF « AVOIR » qui cite la facture d'origine, réglage du préfixe AV
 - [ ] B4 Tests, lint, traductions, régression, commit
 Limite connue : si le préfixe des avoirs = celui des factures, l'émission échoue (numéro déjà pris) → à contrôler dans les réglages (B3).
 ## Journal (suite)
 - 2026-12-19 : B1 faite et validée en base.
+- 2026-12-19 : B2 faite. v37 APPLIQUÉE (refund_credit_note) ; dry-run : devise différente refusée, double remboursement refusé, original non payée refusée, solde 240−120=120, dépenses remboursement_client=100 + tva_rendue=20, avoir → statut refunded. Appli : « TVA rendue » exclue des charges (rapport, archive, réserves, accueil groupe, tableau patron) ; test vat-excl OK ; lint 20. Prochaine : B3 (écran).

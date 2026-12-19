@@ -295,7 +295,7 @@ function ReservesPage() {
       if (!code) return;
       bag(code)[r.category === 'ventes' ? 'sales' : 'other'] += Number(r.amount);
     });
-    allExpenses.filter((r) => inYear(r.date) && r.status !== 'planned').forEach((r) => {
+    allExpenses.filter((r) => inYear(r.date) && r.status !== 'planned' && r.category !== 'tva_rendue').forEach((r) => {
       const code = getRowCurrency(r)?.code;
       if (code) bag(code).expenses += Number(r.amount);
     });

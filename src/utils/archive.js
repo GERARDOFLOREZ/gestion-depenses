@@ -38,7 +38,7 @@ export function summarize(year, expenses, incomes, accounts) {
     return per[c];
   };
   for (const e of expenses) {
-    if (e.status === 'planned') continue;
+    if (e.status === 'planned' || e.category === 'tva_rendue') continue;
     const s = slot(cur(e)); const m = Number(String(e.date).slice(5, 7)) - 1;
     s.expenses += Number(e.amount); s.months[m].expenses += Number(e.amount);
   }

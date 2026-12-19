@@ -20,6 +20,8 @@ export const BUSINESS_INCOME_CATEGORIES = [
   { id: 'cession', label: "Vente d'un bien", color: '#ef6c00' },
 ];
 // Dépense d'entreprise : argent rendu à un client (diminue le résultat)
+// TVA rendue au client (avoir remboursé) : mouvement d'argent, pas une charge — créée automatiquement.
+export const VAT_RETURNED_CATEGORY = { id: 'tva_rendue', label: 'TVA rendue (avoir)', color: '#a1887f' };
 export const CLIENT_REFUND_CATEGORY = { id: 'remboursement_client', label: 'Remboursement client', color: '#c62828' };
 
 export const getIncomeCategoryById = (id) =>
