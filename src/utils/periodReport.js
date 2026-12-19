@@ -13,7 +13,7 @@ export function buildReportData({ expenses = [], incomes = [], accounts = [], ge
     s.cats[e.category] = (s.cats[e.category] || 0) + Number(e.amount);
   }
   for (const i of incomes) {
-    if (i.category === 'apport') continue;
+    if (i.category === 'apport' || i.category === 'tva_collectee') continue;
     const s = slot(cur(i));
     s[i.category === 'ventes' ? 'sales' : 'other'] += Number(i.amount);
   }
