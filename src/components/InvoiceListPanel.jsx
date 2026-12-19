@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import InvoiceEditor from './InvoiceEditor';
+import InvoiceActions from './InvoiceActions';
 import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
 
@@ -51,6 +52,8 @@ function InvoiceListPanel() {
         <div key={inv.id} className="supplier-card expense-form" data-inv={inv.id}>
           <strong>{inv.number ?? t('Brouillon sans numéro')}</strong> — {inv.customer_name}
           <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), inv.currency)}</div>
+          {inv.status === 'cancelled' && inv.cancel_reason && <div className="hint">{t('Motif')} : {inv.cancel_reason}</div>}
+          {(inv.status === 'draft' || inv.status === 'issued') && <InvoiceActions invoice={inv} onDone={() => setTick((x) => x + 1)} />}
           {inv.status === 'draft' && (
             <div className="prod-actions-row">
               <button type="button" className="prod-action" onClick={() => setEditing(inv)}>✏️ {t('Modifier')}</button>
