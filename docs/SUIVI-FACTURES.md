@@ -19,7 +19,7 @@ Design intact, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »)
 - [x] F3 Page Factures : liste + éditeur de brouillon (client, lignes, totaux en direct).
 - [x] F4 Émettre (numéro), annuler (motif), marquer payée (recette).
 - [x] F5 PDF de la facture (jspdf) + export dans l'Excel des exports.
-- [ ] F6 Vérification finale, preview, attendre « publie ».
+- [x] F6 Vérification finale, preview, attendre « publie ».
 
 ## Journal
 - 2026-12-17 : plan écrit, schema_v34.sql écrit (pas encore appliqué).
@@ -28,3 +28,4 @@ Design intact, eslint = 20, `node /tmp/claude-0/check_tr4.mjs` (3 « Vente d »)
 - 2026-12-18 : F3 faite (onglet Factures : liste + éditeur de brouillon, client libre ou fiche client, lignes, totaux en direct, colonne TVA seulement si activée ; tests list.cjs + settings.cjs TOUT PASSE ; lint 20). Prochaine : F4 (émettre / annuler / marquer payée).
 - 2026-12-19 : F4 faite (Émettre avec dates, Marquer payée avec compte de même devise, Annuler avec motif, erreurs traduites ; test actions.cjs TOUT PASSE ; lint 20). Prochaine : F5 (PDF de la facture + export Excel).
 - 2026-12-19 : F5 faite (PDF de facture avec/sans colonne TVA, bouton Télécharger le PDF ; case Factures dans les exports Excel (propriétaire) ; tests pdf.cjs, actions.cjs, list.cjs, settings.cjs, excel.cjs TOUT PASSE ; lint 20). Prochaine : F6 (vérif finale, aperçu Vercel, captures, attendre « publie »).
+- 2026-12-19 : F6 faite (régression ~35 scénarios TOUT PASSE, lint 20, traductions OK, aperçu Vercel prêt). EN ATTENTE de « publie ».
