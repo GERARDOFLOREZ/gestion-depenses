@@ -8,7 +8,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v)
  * (les devises ne sont jamais additionnées entre elles).
  * include = { expenses, incomes, payrolls, debts, transfers } (booléens)
  */
-export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
+export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], invoices = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
   const acc = (id) => accounts.find((a) => a.id === id);
   const accName = (id) => acc(id)?.name ?? '';
   const accCur = (r) => r.credit_currency || acc(r.account_id)?.currency || '';
@@ -44,6 +44,17 @@ export function buildExportSheets({ include, expenses = [], incomes = [], payrol
         { header: t('Cotisations salarié'), width: 16 }, { header: t('Cotisations employeur'), width: 18 }, { header: t('Net payé'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 12 },
       ],
       rows: payrolls.map((p) => [String(p.month).slice(0, 7), p.paid_on, emp(p.employee_id), num(p.base), num(p.bonus), num(p.deductions), num(p.advances_deducted), num(p.social_employee), num(p.social_employer), num(p.net), acc(p.account_id)?.currency ?? '', p.cancelled_at ? t('Annulée') : t('Valide')]),
+    });
+  }
+  if (include.invoices) {
+    const stl = { draft: t('Brouillon'), issued: t('Émise'), paid: t('Payée'), cancelled: t('Annulée') };
+    sheets.push({
+      name: t('Factures'),
+      columns: [
+        { header: t('Numéro'), width: 16 }, { header: t('Date'), type: 'date', width: 12 }, { header: t('Échéance'), type: 'date', width: 12 }, { header: t('Client'), width: 28 },
+        { header: t('Total HT'), width: 14 }, { header: t('TVA'), width: 12 }, { header: t('Total TTC'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 12 }, { header: t('Date de paiement'), type: 'date', width: 14 },
+      ],
+      rows: invoices.map((v) => [v.number ?? '', v.issue_date, v.due_date, v.customer_name, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, stl[v.status] ?? v.status, v.paid_on]),
     });
   }
   if (include.debts) {

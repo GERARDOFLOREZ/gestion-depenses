@@ -23,7 +23,7 @@ function ExcelExportPage() {
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(today);
-  const [include, setInclude] = useState({ expenses: true, incomes: true, payrolls: false, debts: false, transfers: false });
+  const [include, setInclude] = useState({ expenses: true, incomes: true, payrolls: false, invoices: false, debts: false, transfers: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -67,11 +67,11 @@ function ExcelExportPage() {
     setError(''); setDone('');
     const { start, end } = range();
     if (!start || !end || start > end) { setError(t('La date de début doit être avant la date de fin.')); return; }
-    if (!Object.entries(include).some(([k, v]) => v && (k !== 'payrolls' || canPayrolls))) { setError(t('Coche au moins un type de données.')); return; }
+    if (!Object.entries(include).some(([k, v]) => v && ((k !== 'payrolls' && k !== 'invoices') || canPayrolls))) { setError(t('Coche au moins un type de données.')); return; }
     setBusy(true);
     try {
       const dated = (table) => fetchAll(() => supabase.from(table).select('*').eq('space_id', spaceId).gte('date', start).lte('date', end).order('date'));
-      const inc = { ...include, payrolls: include.payrolls && canPayrolls };
+      const inc = { ...include, payrolls: include.payrolls && canPayrolls, invoices: include.invoices && canPayrolls };
       const args = { include: inc, accounts, spaceId, getExpenseCategory, getIncomeCategory };
       if (inc.expenses) args.expenses = await dated('expenses');
       if (inc.incomes) args.incomes = await dated('incomes');
@@ -79,6 +79,7 @@ function ExcelExportPage() {
         args.payrolls = await fetchAll(() => supabase.from('payrolls').select('*').eq('space_id', spaceId).gte('paid_on', start).lte('paid_on', end).order('paid_on'));
         args.employees = await fetchAll(() => supabase.from('employees').select('id, name').eq('space_id', spaceId).order('id'));
       }
+      if (inc.invoices) args.invoices = await fetchAll(() => supabase.from('invoices').select('*').eq('space_id', spaceId).gte('issue_date', start).lte('issue_date', end).order('issue_date'));
       if (inc.debts) args.debts = await fetchAll(() => supabase.from('debts').select('*').eq('space_id', spaceId).order('id'));
       if (inc.transfers) {
         args.transfers = await fetchAll(() => supabase.from('space_transfers').select('*')
@@ -131,6 +132,7 @@ function ExcelExportPage() {
         {opt('expenses', t('Dépenses'))}
         {opt('incomes', t('Revenus'))}
         {canPayrolls && opt('payrolls', t('Paies'))}
+        {canPayrolls && opt('invoices', t('Factures'))}
         {opt('debts', t('Dettes (toutes, sans filtre de période)'))}
         {opt('transfers', t('Virements entre espaces'))}
       </div>

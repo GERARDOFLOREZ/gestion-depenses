@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import InvoiceEditor from './InvoiceEditor';
 import InvoiceActions from './InvoiceActions';
+import { buildInvoicePdf } from '../utils/invoicePdf';
 import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
 
@@ -10,7 +11,7 @@ const STATUS = { draft: '📝 Brouillon', issued: '📤 Émise', paid: '✅ Pay�
 
 /** Liste des factures de l'activité + création/modification des brouillons. */
 function InvoiceListPanel() {
-  const { spaceId } = useSpace();
+  const { spaceId, currentSpace } = useSpace();
   const [rows, setRows] = useState([]);
   const [settings, setSettings] = useState(null);
   const [editing, setEditing] = useState(null); // null | 'new' | invoice
@@ -39,6 +40,18 @@ function InvoiceListPanel() {
     setTick((x) => x + 1);
   };
 
+  const downloadPdf = async (inv) => {
+    setError('');
+    try {
+      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      a.download = `Facture ${inv.number ?? 'brouillon'} - ${inv.customer_name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { setError(e.message || String(e)); }
+  };
+
   if (editing) {
     return <InvoiceEditor invoice={editing === 'new' ? null : editing} settings={settings} onClose={(saved) => { setEditing(null); if (saved) setTick((x) => x + 1); }} />;
   }
@@ -53,6 +66,7 @@ function InvoiceListPanel() {
           <strong>{inv.number ?? t('Brouillon sans numéro')}</strong> — {inv.customer_name}
           <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), inv.currency)}</div>
           {inv.status === 'cancelled' && inv.cancel_reason && <div className="hint">{t('Motif')} : {inv.cancel_reason}</div>}
+          <button type="button" className="prod-action" onClick={() => downloadPdf(inv)}>📄 {t('Télécharger le PDF')}</button>
           {(inv.status === 'draft' || inv.status === 'issued') && <InvoiceActions invoice={inv} onDone={() => setTick((x) => x + 1)} />}
           {inv.status === 'draft' && (
             <div className="prod-actions-row">
