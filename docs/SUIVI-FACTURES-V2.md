@@ -22,3 +22,13 @@ La facture garde `income_id` (ventes) et reçoit `vat_income_id`.
 
 ## Journal
 - 2026-12-19 : étape 1 faite. v35 APPLIQUÉE en base ; dry-run : facture 200 HT + 40 TVA payée → ventes=200, tva_collectee=40, solde compte=240 (TTC), vat_income_id rempli ; sans TVA → une seule ligne ventes. Appli : catégorie « TVA collectée (à reverser) » exclue des résultats (rapport PDF, archive, réserves) ; test vat-excl.test.mjs OK ; lint 20 ; régressions OK. Prochaine : étape 2 (facture d'avoir) — à découper A-B-C avant de coder.
+
+## Étape 2 — facture d'avoir (découpage)
+Règles : avoir sur facture NON payée = réduit le montant encaissé (mark_invoice_paid encaisse le net ; tout avoiré → « fully_credited », il faut annuler la facture) ; sur facture payée = remboursement (B2). Plafond : total des avoirs ≤ total de la facture. Numéro AV-AAAA-0001 (compteur et préfixe séparés). Un avoir est une ligne de `invoices` (kind='credit_note', original_invoice_id).
+- [x] B1 SQL v36 APPLIQUÉE (+ rollback_v36) : dry-run OK (AV-2026-0001…, ré-émission refusée, dépassement refusé, tout avoiré non payable, net encaissé ventes 100 + TVA 20, original non émise refusée, avoir sans original refusé, faux « émis » refusé, autre utilisateur refusé)
+- [ ] B2 SQL v37 refund_credit_note (avoir sur facture payée → dépense « Remboursement client » HT + dépense « TVA rendue » exclue des résultats) + exclusions côté appli
+- [ ] B3 Écran : bouton « Créer un avoir » (facture émise/payée), éditeur (lignes reprises, quantités ≤ original), liste AV, émettre, rembourser, PDF « AVOIR » qui cite la facture d'origine, réglage du préfixe AV
+- [ ] B4 Tests, lint, traductions, régression, commit
+Limite connue : si le préfixe des avoirs = celui des factures, l'émission échoue (numéro déjà pris) → à contrôler dans les réglages (B3).
+## Journal (suite)
+- 2026-12-19 : B1 faite et validée en base.
