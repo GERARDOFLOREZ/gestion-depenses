@@ -19,7 +19,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
   const vatOn = credit ? !!(orig?.vat_enabled ?? invoice?.vat_enabled) : !!settings?.vat_enabled;
   const defRate = String(settings?.vat_default_rate ?? 0);
   const currencies = [...new Set(accounts.map((a) => a.currency))];
-  const newLine = (id) => ({ id, desc: '', qty: '1', price: '', vat: defRate });
+  const newLine = (id, over = {}) => ({ id, desc: '', qty: '1', price: '', vat: defRate, unit: '', disc: '', neg: false, kind: '', ...over });
 
   const [customerId, setCustomerId] = useState(invoice?.customer_id ?? orig?.customer_id ?? '');
   const [customerName, setCustomerName] = useState(invoice?.customer_name ?? orig?.customer_name ?? '');
@@ -29,15 +29,16 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
   const [issueDate, setIssueDate] = useState(invoice?.issue_date ?? getTodayISO());
   const [note, setNote] = useState(invoice?.note ?? '');
   const [lines, setLines] = useState(() => ((invoice?.lines?.length || orig?.lines?.length)
-    ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate) }))
+    ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate), unit: l.unit ?? '', disc: l.disc ? String(l.disc) : '', neg: !!l.neg, kind: l.kind ?? '' }))
     : [newLine(1)]));
+  const [discount, setDiscount] = useState(() => { const d = invoice?.discount_pct ?? orig?.discount_pct; return d ? String(d) : ''; });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
 
-  const totals = invoiceTotals(lines, vatOn);
+  const totals = invoiceTotals(lines, vatOn, discount);
   const setLine = (id, patch) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
-  const addLine = () => setLines((ls) => [...ls, newLine(Math.max(0, ...ls.map((l) => l.id)) + 1)]);
+  const addLine = (over) => setLines((ls) => [...ls, newLine(Math.max(0, ...ls.map((l) => l.id)) + 1, over)]);
   const delLine = (id) => setLines((ls) => (ls.length > 1 ? ls.filter((l) => l.id !== id) : ls));
 
   const pickCustomer = (id) => {
@@ -58,9 +59,14 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
       if (num(l.price) < 0 || l.price === '') return setError(t('Indique le prix de chaque ligne.'));
       const v = num(l.vat);
       if (vatOn && (v < 0 || v > 100)) return setError(t('Le taux de TVA doit être entre 0 et 100 %.'));
-      clean.push({ desc: l.desc.trim(), qty: num(l.qty), price: num(l.price), vat: vatOn ? v : 0 });
+      const dsc = num(l.disc);
+      if (dsc < 0 || dsc > 100) return setError(t('La remise doit être entre 0 et 100 %.'));
+      clean.push({ desc: l.desc.trim(), qty: num(l.qty), price: num(l.price), vat: vatOn ? v : 0, ...(l.unit.trim() ? { unit: l.unit.trim() } : {}), ...(dsc > 0 ? { disc: dsc } : {}), ...(l.neg ? { neg: true } : {}), ...(l.kind ? { kind: l.kind } : {}) });
     }
+    const gd = num(discount);
+    if (gd < 0 || gd > 100) return setError(t('La remise doit être entre 0 et 100 %.'));
     const row = {
+      discount_pct: gd,
       customer_id: customerId || null, customer_name: customerName.trim(), customer_details: details.trim() || null,
       currency, issue_date: issueDate || null, note: note.trim() || null, lines: clean, vat_enabled: vatOn,
       total_ht: totals.ht, total_vat: totals.vat, total_ttc: totals.ttc,
@@ -113,12 +119,22 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
           <input aria-label={t('Description')} placeholder={t('Description')} value={l.desc} onChange={(e) => setLine(l.id, { desc: e.target.value })} maxLength={200} />
           <input aria-label={t('Quantité')} placeholder={t('Quantité')} inputMode="decimal" value={l.qty} onChange={(e) => setLine(l.id, { qty: e.target.value })} />
           <input aria-label={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} placeholder={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} inputMode="decimal" value={l.price} onChange={(e) => setLine(l.id, { price: e.target.value })} />
+          <input aria-label={t('Unité')} placeholder={t('Unité (kg, pièce, heure…)')} list="inv-units" value={l.unit} onChange={(e) => setLine(l.id, { unit: e.target.value })} maxLength={20} />
+          <input aria-label={t('Remise %')} placeholder={t('Remise % (facultatif)')} inputMode="decimal" value={l.disc} onChange={(e) => setLine(l.id, { disc: e.target.value })} />
+          <label className="hint"><input type="checkbox" aria-label={t('Ligne en moins')} checked={l.neg} onChange={(e) => setLine(l.id, { neg: e.target.checked })} /> {t('Ligne « en moins » (reprise de consigne, remise exceptionnelle…)')}</label>
           {vatOn && <input aria-label={t('TVA %')} placeholder={t('TVA %')} inputMode="decimal" value={l.vat} onChange={(e) => setLine(l.id, { vat: e.target.value })} />}
           <p className="hint">{t('Total de la ligne')} : {formatAmount(lineTotal(l), { code: currency })}</p>
           {lines.length > 1 && <button type="button" className="prod-action" onClick={() => delLine(l.id)}>🗑 {t('Retirer la ligne')}</button>}
         </div>
       ))}
-      <button type="button" className="prod-action" onClick={addLine}>➕ {t('Ajouter une ligne')}</button>
+      <datalist id="inv-units">{['pièce', 'kg', 'g', 'L', 'm', 'm²', 'heure', 'jour', 'carton', 'caisse', 'palette', 'forfait'].map((u) => <option key={u} value={u} />)}</datalist>
+      <div className="prod-actions-row">
+        <button type="button" className="prod-action" onClick={() => addLine()}>➕ {t('Ajouter une ligne')}</button>
+        <button type="button" className="prod-action" onClick={() => addLine({ desc: t('Consigne'), kind: 'consigne', vat: '0' })}>➕ {t('Consigne')}</button>
+        <button type="button" className="prod-action" onClick={() => addLine({ desc: t('Reprise de consigne'), kind: 'reprise', neg: true, vat: '0' })}>➕ {t('Reprise de consigne')}</button>
+        <button type="button" className="prod-action" onClick={() => addLine({ desc: t('Transport / livraison'), kind: 'transport' })}>➕ {t('Transport / livraison')}</button>
+      </div>
+      <div className="form-group"><label htmlFor="inv-disc">{t('Remise globale % (facultatif)')}</label><input id="inv-disc" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} /></div>
       <div className="form-group">
         <label htmlFor="inv-note">{t('Note (facultatif)')}</label>
         <textarea id="inv-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
@@ -126,6 +142,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
       <div className="form-info" id="inv-totals">
         {vatOn ? (
           <>
+            {num(discount) > 0 && <div>{t('Remise globale')} : {num(discount)} %</div>}
             <div>{t('Total HT')} : {formatAmount(totals.ht, { code: currency })}</div>
             <div>{t('TVA')} : {formatAmount(totals.vat, { code: currency })}</div>
             <strong>{t('Total TTC')} : {formatAmount(totals.ttc, { code: currency })}</strong>

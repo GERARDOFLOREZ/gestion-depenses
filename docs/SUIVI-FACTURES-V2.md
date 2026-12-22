@@ -35,3 +35,12 @@ Limite connue : si le préfixe des avoirs = celui des factures, l'émission éch
 - 2026-12-19 : B2 faite. v37 APPLIQUÉE (refund_credit_note) ; dry-run : devise différente refusée, double remboursement refusé, original non payée refusée, solde 240−120=120, dépenses remboursement_client=100 + tva_rendue=20, avoir → statut refunded. Appli : « TVA rendue » exclue des charges (rapport, archive, réserves, accueil groupe, tableau patron) ; test vat-excl OK ; lint 20. Prochaine : B3 (écran).
 - 2026-12-22 : B3 + B4 faites. Espace de travail réinitialisé pendant une pause : B3 refait (« Créer un avoir » sur facture émise/payée, éditeur d'avoir avec lignes reprises, liste avec n° d'origine, Émettre sans échéance, Rembourser le client si l'origine est payée, PDF « AVOIR », préfixe des avoirs dans les réglages, Excel : colonnes Type + Facture d'origine). Défaut corrigé : montants affichés en « € » même en MAD (formatAmount attend un objet devise). Tests : credit.cjs, actions, list, settings, pdf, vat-excl, exports, salaires, motifs = TOUT PASSE ; lint 20. NB : les anciens scripts de régression de /tmp (biz, credit, plan…) ont disparu avec la réinitialisation ; non recréés.
 - Étape 2 TERMINÉE. Prochaine : étape 3 (facture complète) — à découper avant de coder.
+
+## Étape 3 — facture complète (découpage)
+- [x] C1 Lignes enrichies : unité (liste proposée + saisie libre), remise par ligne, ligne « en moins », boutons rapides Consigne / Reprise de consigne / Transport (libellés modifiables), remise globale. SQL v38 APPLIQUÉE (dry-run : 10×50 remise 10 % + consigne 50 − reprise 20 = HT 480, TVA 90, TTC 570 ; remise globale 5 % : 28,50 / 5,70 / 34,20 ; total ≤ 0 refusé). Écran + PDF (colonne Remise, sous-total, remise globale). Tests lines.cjs, calc.test.mjs, pdf-consigne.cjs.
+- [ ] C2 Identité de l'émetteur : forme juridique, capital, RC, patente / taxe pro, CNSS, RIB, mode de paiement par défaut, pénalités de retard, escompte, rubriques libres (titre : valeur) ; sur le PDF
+- [ ] C3 Sur chaque facture : n° bon de commande, n° bon de livraison, adresse de livraison, mode de paiement, rubriques libres ; éléments de ligne enregistrés réutilisables
+- [ ] C4 Acompte : reste à payer (décision à valider avec Gérard : acompte déjà saisi en recette ordinaire, l'encaissement final ne compte que le reste)
+- [ ] C5 Montant en lettres (français d'abord) + logo
+- [ ] C6 Vérification, régression
+- 2026-12-22 : C1 faite. Rappel : le script i18n docs/tests-factures/i18n-check.py liste les clés de traduction manquantes.

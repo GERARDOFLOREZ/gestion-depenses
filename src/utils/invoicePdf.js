@@ -30,20 +30,27 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   if (invoice.customer_details) { for (const l of String(invoice.customer_details).split('\n')) { text(l, 15, 9); y += 5; } }
   y += 6;
   // en-tête du tableau
-  const cols = vatOn ? { d: 15, q: 110, p: 135, v: 160, t: 195 } : { d: 15, q: 130, p: 160, t: 195 };
+  const lns = Array.isArray(invoice.lines) ? invoice.lines : [];
+  const hasDisc = lns.some((l) => n(l.disc) > 0);
+  const cols = vatOn
+    ? (hasDisc ? { d: 15, q: 100, p: 122, r: 142, v: 162, t: 195 } : { d: 15, q: 110, p: 135, v: 160, t: 195 })
+    : (hasDisc ? { d: 15, q: 115, p: 140, r: 165, t: 195 } : { d: 15, q: 130, p: 160, t: 195 });
   doc.setFillColor(235, 235, 235); doc.rect(15, y - 5, 180, 7, 'F');
   text('Description', cols.d + 1, 9, true); text('Qté', cols.q, 9, true, 'right');
-  text(vatOn ? 'P.U. HT' : 'P.U.', cols.p, 9, true, 'right'); if (vatOn) text('TVA', cols.v, 9, true, 'right');
+  text(vatOn ? 'P.U. HT' : 'P.U.', cols.p, 9, true, 'right'); if (hasDisc) text('Remise', cols.r, 9, true, 'right'); if (vatOn) text('TVA', cols.v, 9, true, 'right');
   text(vatOn ? 'Total HT' : 'Total', cols.t, 9, true, 'right'); y += 7;
-  for (const l of Array.isArray(invoice.lines) ? invoice.lines : []) {
+  let sub = 0;
+  for (const l of lns) {
     if (y > 255) { doc.addPage(); y = 20; }
-    const lt = Math.round(n(l.qty) * n(l.price) * 100) / 100;
-    text(String(l.desc).slice(0, 55), cols.d + 1, 10); text(String(l.qty), cols.q, 10, false, 'right');
-    text(n(l.price).toFixed(2), cols.p, 10, false, 'right'); if (vatOn) text(`${n(l.vat)} %`, cols.v, 10, false, 'right');
+    const lt = (l.neg ? -1 : 1) * Math.round(n(l.qty) * n(l.price) * (1 - n(l.disc) / 100) * 100) / 100;
+    sub += lt;
+    text(String(l.desc).slice(0, 48), cols.d + 1, 10); text(`${l.qty}${l.unit ? ' ' + l.unit : ''}`, cols.q, 10, false, 'right');
+    text(`${l.neg ? '-' : ''}${n(l.price).toFixed(2)}`, cols.p, 10, false, 'right'); if (hasDisc) text(n(l.disc) > 0 ? `${n(l.disc)} %` : '', cols.r, 10, false, 'right'); if (vatOn) text(`${n(l.vat)} %`, cols.v, 10, false, 'right');
     text(lt.toFixed(2), cols.t, 10, false, 'right'); y += 6;
   }
   doc.line(15, y - 3, 195, y - 3); y += 4;
   const tot = (label, v, bold = false) => { text(label, 150, 10, bold, 'right'); text(money(v), 195, 10, bold, 'right'); y += 6; };
+  if (n(invoice.discount_pct) > 0) { tot(`Sous-total avant remise`, sub); tot(`Remise globale ${n(invoice.discount_pct)} %`, -(Math.round(sub * n(invoice.discount_pct)) / 100)); }
   if (vatOn) { tot('Total HT', invoice.total_ht); tot('TVA', invoice.total_vat); tot(isCredit ? 'Total TTC à rembourser / déduire' : 'Total TTC', invoice.total_ttc, true); } else tot(isCredit ? 'Total à rembourser / déduire' : 'Total', invoice.total_ttc, true);
   if (invoice.status === 'refunded' && invoice.refunded_on) { y += 2; text(`Remboursé le ${invoice.refunded_on}`, 15, 10, true); y += 6; }
   if (invoice.status === 'paid' && invoice.paid_on) { y += 2; text(`Payée le ${invoice.paid_on}`, 15, 10, true); y += 6; }
