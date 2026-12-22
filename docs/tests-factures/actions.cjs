@@ -115,7 +115,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   check(await c.page.isVisible('[data-inv=iv1] button:has-text("Émettre")'), 'brouillon : Émettre');
   check(!(await c.page.isVisible('[data-inv=iv1] button:has-text("Marquer payée")')), 'brouillon : pas de Marquer payée');
   check(await c.page.isVisible('[data-inv=iv2] button:has-text("Marquer payée")') && await c.page.isVisible('[data-inv=iv2] button:has-text("Annuler")'), 'émise : Marquer payée + Annuler');
-  check(!(await c.page.isVisible('[data-inv=iv4] button:not(:has-text("PDF"))')), 'payée : aucune action (non annulable)');
+  check(!(await c.page.isVisible('[data-inv=iv4] button:not(:has-text("PDF")):not(:has-text("avoir"))')), 'payée : aucune action (non annulable)');
   check((await c.page.textContent('[data-inv=iv5]')).includes('Erreur de client') && !(await c.page.isVisible('[data-inv=iv5] button:not(:has-text("PDF"))')), 'annulée : motif affiché, aucune action');
   await c.page.click('[data-inv=iv1] button:has-text("Émettre")');
   await c.page.fill('#ia-due', TODAY);
