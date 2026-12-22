@@ -47,14 +47,14 @@ export function buildExportSheets({ include, expenses = [], incomes = [], payrol
     });
   }
   if (include.invoices) {
-    const stl = { draft: t('Brouillon'), issued: t('Émise'), paid: t('Payée'), cancelled: t('Annulée') };
+    const stl = { draft: t('Brouillon'), issued: t('Émise'), paid: t('Payée'), cancelled: t('Annulée'), refunded: t('Remboursé') };
     sheets.push({
       name: t('Factures'),
       columns: [
-        { header: t('Numéro'), width: 16 }, { header: t('Date'), type: 'date', width: 12 }, { header: t('Échéance'), type: 'date', width: 12 }, { header: t('Client'), width: 28 },
+        { header: t('Type'), width: 10 }, { header: t('Numéro'), width: 16 }, { header: t("Facture d'origine"), width: 16 }, { header: t('Date'), type: 'date', width: 12 }, { header: t('Échéance'), type: 'date', width: 12 }, { header: t('Client'), width: 28 },
         { header: t('Total HT'), width: 14 }, { header: t('TVA'), width: 12 }, { header: t('Total TTC'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 12 }, { header: t('Date de paiement'), type: 'date', width: 14 },
       ],
-      rows: invoices.map((v) => [v.number ?? '', v.issue_date, v.due_date, v.customer_name, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, stl[v.status] ?? v.status, v.paid_on]),
+      rows: invoices.map((v) => [v.kind === 'credit_note' ? t('Avoir') : t('Facture'), v.number ?? '', invoices.find((o) => o.id === v.original_invoice_id)?.number ?? '', v.issue_date, v.due_date, v.customer_name, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, stl[v.status] ?? v.status, v.paid_on]),
     });
   }
   if (include.debts) {

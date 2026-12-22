@@ -16,6 +16,11 @@ const ERRORS = {
   bad_currency: 'Le compte doit avoir la même devise que la facture.',
   paid_cannot_cancel: 'Une facture payée ne peut pas être annulée.',
   reason_required: "Indique le motif de l'annulation.",
+  fully_credited: "Cette facture est entièrement couverte par des avoirs : annule-la au lieu de l'encaisser.",
+  exceeds_original: "Le total des avoirs ne peut pas dépasser le montant de la facture.",
+  bad_original: "La facture d'origine doit être émise ou payée.",
+  original_not_paid: "Le remboursement n'est possible que pour une facture déjà payée (sinon l'avoir réduit simplement le montant à encaisser).",
+  not_credit_note: "Ce document n'est pas un avoir.",
 };
 const msg = (err) => {
   const m = String(err?.message ?? '');
@@ -24,7 +29,8 @@ const msg = (err) => {
 };
 
 /** Émettre (numéro automatique), marquer payée (crée la recette) ou annuler (motif obligatoire). */
-function InvoiceActions({ invoice, onDone }) {
+function InvoiceActions({ invoice, originalStatus, onDone }) {
+  const credit = invoice.kind === 'credit_note';
   const { accounts } = useAccounts();
   const [mode, setMode] = useState(null); // 'issue' | 'pay' | 'cancel'
   const [issueDate, setIssueDate] = useState(getTodayISO());
@@ -50,7 +56,8 @@ function InvoiceActions({ invoice, onDone }) {
     return (
       <div className="prod-actions-row">
         {invoice.status === 'draft' && <button type="button" className="prod-action" onClick={() => setMode('issue')}>📤 {t('Émettre')}</button>}
-        {invoice.status === 'issued' && <button type="button" className="prod-action" onClick={() => setMode('pay')}>✅ {t('Marquer payée')}</button>}
+        {invoice.status === 'issued' && !credit && <button type="button" className="prod-action" onClick={() => setMode('pay')}>✅ {t('Marquer payée')}</button>}
+        {invoice.status === 'issued' && credit && originalStatus === 'paid' && <button type="button" className="prod-action" onClick={() => setMode('refund')}>💸 {t('Rembourser le client')}</button>}
         {invoice.status === 'issued' && <button type="button" className="prod-action" onClick={() => setMode('cancel')}>🚫 {t('Annuler')}</button>}
       </div>
     );
@@ -61,8 +68,8 @@ function InvoiceActions({ invoice, onDone }) {
         <>
           <p className="hint">{t("Une fois émise, la facture reçoit son numéro et n'est plus modifiable.")}</p>
           <div className="form-group"><label htmlFor="ia-issue">{t('Date de la facture')}</label><input id="ia-issue" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></div>
-          <div className="form-group"><label htmlFor="ia-due">{t('Échéance (facultatif)')}</label><input id="ia-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
-          <button type="button" disabled={busy} onClick={() => run('issue_invoice', { p_invoice: invoice.id, p_issue_date: issueDate, p_due_date: dueDate || null })}>{t("Confirmer l'émission")}</button>
+          {!credit && <div className="form-group"><label htmlFor="ia-due">{t('Échéance (facultatif)')}</label><input id="ia-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>}
+          <button type="button" disabled={busy} onClick={() => (credit ? run('issue_credit_note', { p_note: invoice.id, p_issue_date: issueDate }) : run('issue_invoice', { p_invoice: invoice.id, p_issue_date: issueDate, p_due_date: dueDate || null }))}>{t("Confirmer l'émission")}</button>
         </>
       )}
       {mode === 'pay' && (
@@ -77,6 +84,20 @@ function InvoiceActions({ invoice, onDone }) {
           </div>
           {usable.length === 0 && <p className="form-error">{t('Aucun compte dans la devise de cette facture.')}</p>}
           <button type="button" disabled={busy || !accountId} onClick={() => run('mark_invoice_paid', { p_invoice: invoice.id, p_paid_on: paidOn, p_account: accountId })}>{t('Confirmer le paiement')}</button>
+        </>
+      )}
+      {mode === 'refund' && (
+        <>
+          <p className="hint">{t('Le client est remboursé : la somme sort du compte choisi (dépense « Remboursement client », TVA rendue à part).')}</p>
+          <div className="form-group"><label htmlFor="ia-paid">{t('Date du remboursement')}</label><input id="ia-paid" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></div>
+          <div className="form-group">
+            <label htmlFor="ia-acc">{t('Compte débité')}</label>
+            <select id="ia-acc" value={accountId} onChange={(e) => setAccount(e.target.value)}>
+              {usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </div>
+          {usable.length === 0 && <p className="form-error">{t('Aucun compte dans la devise de cette facture.')}</p>}
+          <button type="button" disabled={busy || !accountId} onClick={() => run('refund_credit_note', { p_note: invoice.id, p_date: paidOn, p_account: accountId })}>{t('Confirmer le remboursement')}</button>
         </>
       )}
       {mode === 'cancel' && (

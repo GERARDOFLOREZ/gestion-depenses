@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import { t } from '../i18n';
 
-const blank = { legal_name: '', address: '', tax_id: '', phone: '', vat_enabled: false, vat_default_rate: '0', prefix: 'F', payment_terms: '', footer: '' };
+const blank = { legal_name: '', address: '', tax_id: '', phone: '', vat_enabled: false, vat_default_rate: '0', prefix: 'F', credit_prefix: 'AV', payment_terms: '', footer: '' };
 
 /** Réglages de facturation d'une activité : identité sur les factures, TVA facultative (taux saisi par le patron), préfixe du numéro. */
 function InvoiceSettingsPanel({ onSaved }) {
@@ -27,7 +27,7 @@ function InvoiceSettingsPanel({ onSaved }) {
         setCounter({ year: data.counter_year, next: data.next_number });
         setForm({
           legal_name: data.legal_name ?? '', address: data.address ?? '', tax_id: data.tax_id ?? '', phone: data.phone ?? '',
-          vat_enabled: !!data.vat_enabled, vat_default_rate: String(data.vat_default_rate ?? 0), prefix: data.prefix ?? 'F',
+          vat_enabled: !!data.vat_enabled, vat_default_rate: String(data.vat_default_rate ?? 0), prefix: data.prefix ?? 'F', credit_prefix: data.credit_prefix ?? 'AV',
           payment_terms: data.payment_terms ?? '', footer: data.footer ?? '',
         });
       } else {
@@ -45,11 +45,14 @@ function InvoiceSettingsPanel({ onSaved }) {
     const rate = Number(String(form.vat_default_rate).replace(',', '.'));
     const prefix = form.prefix.trim();
     if (!prefix || prefix.length > 10 || /[^A-Za-z0-9_-]/.test(prefix)) return setError(t('Le préfixe doit faire 1 à 10 caractères (lettres, chiffres, - ou _).'));
+    const cprefix = form.credit_prefix.trim();
+    if (!cprefix || cprefix.length > 10 || /[^A-Za-z0-9_-]/.test(cprefix)) return setError(t('Le préfixe des avoirs doit faire 1 à 10 caractères (lettres, chiffres, - ou _).'));
+    if (cprefix.toLowerCase() === prefix.toLowerCase()) return setError(t('Le préfixe des avoirs doit être différent de celui des factures.'));
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) return setError(t('Le taux de TVA doit être entre 0 et 100 %.'));
     if (!form.legal_name.trim()) return setError(t('Indique le nom de ton entreprise : il apparaît sur les factures.'));
     const fields = {
       legal_name: form.legal_name.trim(), address: form.address.trim() || null, tax_id: form.tax_id.trim() || null, phone: form.phone.trim() || null,
-      vat_enabled: form.vat_enabled, vat_default_rate: rate, prefix, payment_terms: form.payment_terms.trim() || null, footer: form.footer.trim() || null,
+      vat_enabled: form.vat_enabled, vat_default_rate: rate, prefix, credit_prefix: cprefix, payment_terms: form.payment_terms.trim() || null, footer: form.footer.trim() || null,
     };
     setBusy(true);
     const res = exists
@@ -87,6 +90,7 @@ function InvoiceSettingsPanel({ onSaved }) {
         <input id="is-prefix" maxLength={10} value={form.prefix} onChange={set('prefix')} />
         <p className="hint">{t('Exemple de numéro : {example}. Le numéro est attribué automatiquement, sans trou, et repart à 1 chaque année.', { example: `${form.prefix.trim() || 'F'}-${new Date().getFullYear()}-${String(counter && counter.year === new Date().getFullYear() ? counter.next : 1).padStart(4, '0')}` })}</p>
       </div>
+      <div className="form-group"><label htmlFor="is-cprefix">{t('Préfixe des avoirs')}</label><input id="is-cprefix" maxLength={10} value={form.credit_prefix} onChange={set('credit_prefix')} /></div>
       <div className="form-group"><label htmlFor="is-terms">{t('Conditions de paiement (facultatif)')}</label><input id="is-terms" maxLength={300} value={form.payment_terms} onChange={set('payment_terms')} placeholder={t('Ex. : Paiement à 30 jours')} /></div>
       <div className="form-group"><label htmlFor="is-footer">{t('Pied de page (facultatif)')}</label><input id="is-footer" maxLength={300} value={form.footer} onChange={set('footer')} placeholder={t('Ex. : Merci de votre confiance')} /></div>
       <button type="submit" className="prod-action" disabled={busy}>{t('Enregistrer')}</button>

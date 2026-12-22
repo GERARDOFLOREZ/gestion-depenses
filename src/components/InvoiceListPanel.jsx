@@ -7,7 +7,7 @@ import { buildInvoicePdf } from '../utils/invoicePdf';
 import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
 
-const STATUS = { draft: '📝 Brouillon', issued: '📤 Émise', paid: '✅ Payée', cancelled: '🚫 Annulée' };
+const STATUS = { draft: '📝 Brouillon', issued: '📤 Émise', paid: '✅ Payée', cancelled: '🚫 Annulée', refunded: '💸 Remboursé' };
 
 /** Liste des factures de l'activité + création/modification des brouillons. */
 function InvoiceListPanel() {
@@ -43,17 +43,21 @@ function InvoiceListPanel() {
   const downloadPdf = async (inv) => {
     setError('');
     try {
-      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '' });
+      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '', originalNumber: rows.find((r) => r.id === inv.original_invoice_id)?.number });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      a.download = `Facture ${inv.number ?? 'brouillon'} - ${inv.customer_name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+      a.download = `${inv.kind === 'credit_note' ? 'Avoir' : 'Facture'} ${inv.number ?? 'brouillon'} - ${inv.customer_name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch (e) { setError(e.message || String(e)); }
   };
 
+  const byId = (id) => rows.find((r) => r.id === id);
   if (editing) {
-    return <InvoiceEditor invoice={editing === 'new' ? null : editing} settings={settings} onClose={(saved) => { setEditing(null); if (saved) setTick((x) => x + 1); }} />;
+    const isNewCredit = editing !== 'new' && editing.credit;
+    const editInv = editing === 'new' || isNewCredit ? null : editing;
+    const origInv = isNewCredit ? editing.original : (editInv?.original_invoice_id ? byId(editInv.original_invoice_id) : undefined);
+    return <InvoiceEditor invoice={editInv} original={origInv} settings={settings} onClose={(saved) => { setEditing(null); if (saved) setTick((x) => x + 1); }} />;
   }
   return (
     <div>
@@ -63,11 +67,15 @@ function InvoiceListPanel() {
       {rows.length === 0 && <p className="hint">{t("Aucune facture pour l'instant.")}</p>}
       {rows.map((inv) => (
         <div key={inv.id} className="supplier-card expense-form" data-inv={inv.id}>
-          <strong>{inv.number ?? t('Brouillon sans numéro')}</strong> — {inv.customer_name}
-          <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), inv.currency)}</div>
+          {inv.kind === 'credit_note' && <span className="hint">🧾 {t('Avoir')} · </span>}<strong>{inv.number ?? t('Brouillon sans numéro')}</strong> — {inv.customer_name}
+          {inv.kind === 'credit_note' && byId(inv.original_invoice_id) && <div className="hint">{t('Sur la facture')} {byId(inv.original_invoice_id).number}</div>}
+          <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), { code: inv.currency })}</div>
           {inv.status === 'cancelled' && inv.cancel_reason && <div className="hint">{t('Motif')} : {inv.cancel_reason}</div>}
           <button type="button" className="prod-action" onClick={() => downloadPdf(inv)}>📄 {t('Télécharger le PDF')}</button>
-          {(inv.status === 'draft' || inv.status === 'issued') && <InvoiceActions invoice={inv} onDone={() => setTick((x) => x + 1)} />}
+          {(inv.status === 'draft' || inv.status === 'issued') && <InvoiceActions invoice={inv} originalStatus={byId(inv.original_invoice_id)?.status} onDone={() => setTick((x) => x + 1)} />}
+          {inv.kind !== 'credit_note' && (inv.status === 'issued' || inv.status === 'paid') && (
+            <button type="button" className="prod-action" onClick={() => setEditing({ credit: true, original: inv })}>🧾 {t('Créer un avoir')}</button>
+          )}
           {inv.status === 'draft' && (
             <div className="prod-actions-row">
               <button type="button" className="prod-action" onClick={() => setEditing(inv)}>✏️ {t('Modifier')}</button>

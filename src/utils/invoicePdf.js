@@ -1,5 +1,6 @@
 /** Facture (PDF). Identité de l'entreprise = réglages de facturation ; colonne TVA seulement si la facture est avec TVA. */
-export async function buildInvoicePdf({ invoice, settings, company }) {
+export async function buildInvoicePdf({ invoice, settings, company, originalNumber }) {
+  const isCredit = invoice.kind === 'credit_note';
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const n = (v) => Number(v || 0);
@@ -15,14 +16,16 @@ export async function buildInvoicePdf({ invoice, settings, company }) {
   text(s.legal_name || company || '', 15, 16, true); y += 7;
   for (const l of [s.address, s.tax_id, s.phone].filter(Boolean)) { text(l, 15, 9); y += 5; }
   y = 18;
-  const title = invoice.status === 'draft' ? 'FACTURE (BROUILLON)' : 'FACTURE';
+  const base = isCredit ? 'AVOIR' : 'FACTURE';
+  const title = invoice.status === 'draft' ? `${base} (BROUILLON)` : base;
   text(title, 195, 16, true, 'right'); y += 7;
   if (invoice.number) { text(`N° ${invoice.number}`, 195, 11, true, 'right'); y += 5; }
   if (invoice.issue_date) { text(`Date : ${invoice.issue_date}`, 195, 10, false, 'right'); y += 5; }
+  if (isCredit && originalNumber) { text(`Sur la facture N° ${originalNumber}`, 195, 10, true, 'right'); y += 5; }
   if (invoice.due_date) { text(`Échéance : ${invoice.due_date}`, 195, 10, false, 'right'); y += 5; }
   if (invoice.status === 'cancelled') { text('ANNULÉE', 195, 11, true, 'right'); y += 5; }
   y = Math.max(y, 48) + 4;
-  text('Facturé à', 15, 9, true); y += 5;
+  text(isCredit ? 'Avoir pour' : 'Facturé à', 15, 9, true); y += 5;
   text(invoice.customer_name || '', 15, 11, true); y += 5;
   if (invoice.customer_details) { for (const l of String(invoice.customer_details).split('\n')) { text(l, 15, 9); y += 5; } }
   y += 6;
@@ -41,10 +44,11 @@ export async function buildInvoicePdf({ invoice, settings, company }) {
   }
   doc.line(15, y - 3, 195, y - 3); y += 4;
   const tot = (label, v, bold = false) => { text(label, 150, 10, bold, 'right'); text(money(v), 195, 10, bold, 'right'); y += 6; };
-  if (vatOn) { tot('Total HT', invoice.total_ht); tot('TVA', invoice.total_vat); tot('Total TTC', invoice.total_ttc, true); } else tot('Total', invoice.total_ttc, true);
+  if (vatOn) { tot('Total HT', invoice.total_ht); tot('TVA', invoice.total_vat); tot(isCredit ? 'Total TTC à rembourser / déduire' : 'Total TTC', invoice.total_ttc, true); } else tot(isCredit ? 'Total à rembourser / déduire' : 'Total', invoice.total_ttc, true);
+  if (invoice.status === 'refunded' && invoice.refunded_on) { y += 2; text(`Remboursé le ${invoice.refunded_on}`, 15, 10, true); y += 6; }
   if (invoice.status === 'paid' && invoice.paid_on) { y += 2; text(`Payée le ${invoice.paid_on}`, 15, 10, true); y += 6; }
   if (invoice.note) { y += 4; text(String(invoice.note).slice(0, 110), 15, 9); y += 6; }
-  if (s.payment_terms) { y += 4; text('Conditions de paiement', 15, 9, true); y += 5; text(String(s.payment_terms).slice(0, 110), 15, 9); y += 6; }
+  if (!isCredit && s.payment_terms) { y += 4; text('Conditions de paiement', 15, 9, true); y += 5; text(String(s.payment_terms).slice(0, 110), 15, 9); y += 6; }
   if (s.footer) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(String(s.footer).slice(0, 120), 105, 285, { align: 'center' }); }
   return new Uint8Array(doc.output('arraybuffer'));
 }

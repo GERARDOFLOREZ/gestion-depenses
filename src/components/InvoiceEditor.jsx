@@ -9,25 +9,27 @@ import { formatAmount, getTodayISO } from '../utils/formatters';
 import { t } from '../i18n';
 
 /** Éditeur de brouillon de facture : client, lignes, totaux en direct. La TVA n'apparaît que si elle est activée dans les réglages. */
-function InvoiceEditor({ invoice, settings, onClose }) {
+function InvoiceEditor({ invoice, settings, original, onClose }) {
+  const credit = !!original || invoice?.kind === 'credit_note';
+  const orig = original ?? null;
   const { spaceId, ownerId } = useSpace();
   const { user } = useAuth();
   const { accounts } = useAccounts();
   const { customers } = useExtras();
-  const vatOn = !!settings?.vat_enabled;
+  const vatOn = credit ? !!(orig?.vat_enabled ?? invoice?.vat_enabled) : !!settings?.vat_enabled;
   const defRate = String(settings?.vat_default_rate ?? 0);
   const currencies = [...new Set(accounts.map((a) => a.currency))];
   const newLine = (id) => ({ id, desc: '', qty: '1', price: '', vat: defRate });
 
-  const [customerId, setCustomerId] = useState(invoice?.customer_id ?? '');
-  const [customerName, setCustomerName] = useState(invoice?.customer_name ?? '');
-  const [details, setDetails] = useState(invoice?.customer_details ?? '');
-  const [chosenCur, setCurrency] = useState(invoice?.currency || null);
+  const [customerId, setCustomerId] = useState(invoice?.customer_id ?? orig?.customer_id ?? '');
+  const [customerName, setCustomerName] = useState(invoice?.customer_name ?? orig?.customer_name ?? '');
+  const [details, setDetails] = useState(invoice?.customer_details ?? orig?.customer_details ?? '');
+  const [chosenCur, setCurrency] = useState(invoice?.currency || orig?.currency || null);
   const currency = chosenCur || currencies[0] || '';
   const [issueDate, setIssueDate] = useState(invoice?.issue_date ?? getTodayISO());
   const [note, setNote] = useState(invoice?.note ?? '');
-  const [lines, setLines] = useState(() => (invoice?.lines?.length
-    ? invoice.lines.map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate) }))
+  const [lines, setLines] = useState(() => ((invoice?.lines?.length || orig?.lines?.length)
+    ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate) }))
     : [newLine(1)]));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,7 @@ function InvoiceEditor({ invoice, settings, onClose }) {
   const save = async (e) => {
     e.preventDefault();
     setError('');
-    if (!customerName.trim()) return setError(t('Indique le nom du client.'));
+    if (!credit && !customerName.trim()) return setError(t('Indique le nom du client.'));
     if (!currency) return setError(t('Choisis la devise.'));
     const clean = [];
     for (const l of lines) {
@@ -66,7 +68,7 @@ function InvoiceEditor({ invoice, settings, onClose }) {
     setBusy(true);
     const res = invoice
       ? await supabase.from('invoices').update(row).eq('id', invoice.id)
-      : await supabase.from('invoices').insert({ ...row, status: 'draft', user_id: ownerId ?? user?.id, space_id: spaceId });
+      : await supabase.from('invoices').insert({ ...row, ...(credit ? { kind: 'credit_note', original_invoice_id: orig.id } : {}), status: 'draft', user_id: ownerId ?? user?.id, space_id: spaceId });
     setBusy(false);
     if (res.error) return setError(t("Impossible d'enregistrer la facture."));
     onClose(true);
@@ -74,7 +76,10 @@ function InvoiceEditor({ invoice, settings, onClose }) {
 
   return (
     <form className="supplier-card expense-form" onSubmit={save}>
-      <h3>{invoice ? t('Modifier le brouillon') : t('Nouvelle facture')}</h3>
+      <h3>{credit ? (invoice ? t("Modifier l'avoir") : t('Nouvel avoir')) : (invoice ? t('Modifier le brouillon') : t('Nouvelle facture'))}</h3>
+      {credit && <p className="hint" id="inv-credit-info">{t('Avoir sur la facture')} {orig?.number ?? ''} — {customerName}. {t('Garde seulement les lignes à rembourser ou à diminuer (le total ne peut pas dépasser la facture).')}</p>}
+      {!credit && (
+        <>
       <div className="form-group">
         <label htmlFor="inv-cust">{t('Client')}</label>
         <select id="inv-cust" value={customerId} onChange={(e) => pickCustomer(e.target.value)}>
@@ -100,6 +105,8 @@ function InvoiceEditor({ invoice, settings, onClose }) {
         <label htmlFor="inv-date">{t('Date de la facture')}</label>
         <input id="inv-date" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
       </div>
+        </>
+      )}
       <span className="field-label">{t('Lignes')}</span>
       {lines.map((l, i) => (
         <div key={l.id} className="supplier-card expense-form" data-line={i}>
@@ -107,7 +114,7 @@ function InvoiceEditor({ invoice, settings, onClose }) {
           <input aria-label={t('Quantité')} placeholder={t('Quantité')} inputMode="decimal" value={l.qty} onChange={(e) => setLine(l.id, { qty: e.target.value })} />
           <input aria-label={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} placeholder={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} inputMode="decimal" value={l.price} onChange={(e) => setLine(l.id, { price: e.target.value })} />
           {vatOn && <input aria-label={t('TVA %')} placeholder={t('TVA %')} inputMode="decimal" value={l.vat} onChange={(e) => setLine(l.id, { vat: e.target.value })} />}
-          <p className="hint">{t('Total de la ligne')} : {formatAmount(lineTotal(l), currency)}</p>
+          <p className="hint">{t('Total de la ligne')} : {formatAmount(lineTotal(l), { code: currency })}</p>
           {lines.length > 1 && <button type="button" className="prod-action" onClick={() => delLine(l.id)}>🗑 {t('Retirer la ligne')}</button>}
         </div>
       ))}
@@ -119,11 +126,11 @@ function InvoiceEditor({ invoice, settings, onClose }) {
       <div className="form-info" id="inv-totals">
         {vatOn ? (
           <>
-            <div>{t('Total HT')} : {formatAmount(totals.ht, currency)}</div>
-            <div>{t('TVA')} : {formatAmount(totals.vat, currency)}</div>
-            <strong>{t('Total TTC')} : {formatAmount(totals.ttc, currency)}</strong>
+            <div>{t('Total HT')} : {formatAmount(totals.ht, { code: currency })}</div>
+            <div>{t('TVA')} : {formatAmount(totals.vat, { code: currency })}</div>
+            <strong>{t('Total TTC')} : {formatAmount(totals.ttc, { code: currency })}</strong>
           </>
-        ) : <strong>{t('Total')} : {formatAmount(totals.ttc, currency)}</strong>}
+        ) : <strong>{t('Total')} : {formatAmount(totals.ttc, { code: currency })}</strong>}
       </div>
       {error && <p className="form-error">{error}</p>}
       <div className="prod-actions-row">
