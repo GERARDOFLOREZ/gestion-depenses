@@ -3,7 +3,27 @@ import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import { t } from '../i18n';
 
-const blank = { legal_name: '', address: '', tax_id: '', phone: '', vat_enabled: false, vat_default_rate: '0', prefix: 'F', credit_prefix: 'AV', payment_terms: '', footer: '', legal_form: '', capital: '', rc: '', patente: '', cnss: '', rib: '', default_payment_mode: '', late_penalty: '', early_discount: '', extra_fields: [] };
+/** Réduit le logo (max 300 px de large) en data-URL < 150 Ko ; null si impossible. */
+function shrinkLogo(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 300 / img.width, 150 / img.height);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(src);
+      let out = c.toDataURL('image/png');
+      if (out.length > 140000) out = c.toDataURL('image/jpeg', 0.8);
+      resolve(out.length <= 140000 ? out : null);
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); resolve(null); };
+    img.src = src;
+  });
+}
+
+const blank = { legal_name: '', address: '', tax_id: '', phone: '', vat_enabled: false, vat_default_rate: '0', prefix: 'F', credit_prefix: 'AV', payment_terms: '', footer: '', legal_form: '', capital: '', rc: '', patente: '', cnss: '', rib: '', default_payment_mode: '', late_penalty: '', early_discount: '', extra_fields: [], logo: '' };
 
 /** Réglages de facturation d'une activité : identité sur les factures, TVA facultative (taux saisi par le patron), préfixe du numéro. */
 function InvoiceSettingsPanel({ onSaved }) {
@@ -32,6 +52,7 @@ function InvoiceSettingsPanel({ onSaved }) {
           legal_form: data.legal_form ?? '', capital: data.capital ?? '', rc: data.rc ?? '', patente: data.patente ?? '', cnss: data.cnss ?? '', rib: data.rib ?? '',
           default_payment_mode: data.default_payment_mode ?? '', late_penalty: data.late_penalty ?? '', early_discount: data.early_discount ?? '',
           extra_fields: Array.isArray(data.extra_fields) ? data.extra_fields.map((f) => ({ label: f.label ?? '', value: f.value ?? '' })) : [],
+          logo: data.logo ?? '',
         });
       } else {
         setExists(false);
@@ -59,6 +80,7 @@ function InvoiceSettingsPanel({ onSaved }) {
       legal_form: form.legal_form.trim() || null, capital: form.capital.trim() || null, rc: form.rc.trim() || null, patente: form.patente.trim() || null, cnss: form.cnss.trim() || null, rib: form.rib.trim() || null,
       default_payment_mode: form.default_payment_mode.trim() || null, late_penalty: form.late_penalty.trim() || null, early_discount: form.early_discount.trim() || null,
       extra_fields: form.extra_fields.filter((f) => f.label.trim() && f.value.trim()).map((f) => ({ label: f.label.trim(), value: f.value.trim() })),
+      logo: form.logo || null,
     };
     setBusy(true);
     const res = exists
@@ -109,6 +131,17 @@ function InvoiceSettingsPanel({ onSaved }) {
       <div className="form-row">
         <div className="form-group"><label htmlFor="is-cnss">{t('N° CNSS')}</label><input id="is-cnss" maxLength={60} value={form.cnss} onChange={set('cnss')} /></div>
         <div className="form-group"><label htmlFor="is-rib">{t('RIB / coordonnées bancaires')}</label><input id="is-rib" maxLength={80} value={form.rib} onChange={set('rib')} /></div>
+      </div>
+      <div className="form-group">
+        <label htmlFor="is-logo">{t('Logo (affiché en haut des factures)')}</label>
+        {form.logo && <div><img src={form.logo} alt="" style={{ maxHeight: 60, maxWidth: 180 }} /> <button type="button" className="prod-action" onClick={() => setForm({ ...form, logo: '' })}>🗑 {t('Retirer le logo')}</button></div>}
+        <input id="is-logo" type="file" accept="image/png,image/jpeg" onChange={async (e) => {
+          const f = e.target.files?.[0]; e.target.value = '';
+          if (!f) return;
+          const url = await shrinkLogo(f);
+          if (!url) return setError(t('Image illisible ou trop lourde. Essaie un autre logo.'));
+          setError(''); setForm((cur) => ({ ...cur, logo: url }));
+        }} />
       </div>
       <span className="field-label">{t('Autres rubriques à afficher (libres)')}</span>
       {form.extra_fields.map((f, i) => (

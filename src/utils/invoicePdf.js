@@ -15,6 +15,12 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
     doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
     doc.text(String(txt), x, y, { align });
   };
+  if (s.logo) {
+    try {
+      const p = doc.getImageProperties(s.logo); const h = Math.min(22, (p.height / p.width) * 45); const w = h * p.width / p.height;
+      doc.addImage(s.logo, p.fileType, 15, 10, w, h); y = 10 + h + 8;
+    } catch { /* logo illisible : on l'ignore */ }
+  }
   text(s.legal_name || company || '', 15, 16, true); y += 7;
   const idLines = [
     [s.legal_form, s.capital && `Capital : ${s.capital}`].filter(Boolean).join(' — '), s.address,
@@ -24,6 +30,7 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
     ...(Array.isArray(s.extra_fields) ? s.extra_fields.map((f) => `${f.label} : ${f.value}`) : []),
   ].filter(Boolean);
   for (const l of idLines) { text(String(l).slice(0, 70), 15, 9); y += 5; }
+  const leftEnd = y;
   y = 18;
   const base = isCredit ? 'AVOIR' : 'FACTURE';
   const title = invoice.status === 'draft' ? `${base} (BROUILLON)` : base;
@@ -33,7 +40,7 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   if (isCredit && originalNumber) { text(`Sur la facture N° ${originalNumber}`, 195, 10, true, 'right'); y += 5; }
   if (invoice.due_date) { text(`Échéance : ${invoice.due_date}`, 195, 10, false, 'right'); y += 5; }
   if (invoice.status === 'cancelled') { text('ANNULÉE', 195, 11, true, 'right'); y += 5; }
-  y = Math.max(y, 48) + 4;
+  y = Math.max(y, leftEnd, 48) + 4;
   text(isCredit ? 'Avoir pour' : 'Facturé à', 15, 9, true); y += 5;
   text(invoice.customer_name || '', 15, 11, true); y += 5;
   if (invoice.customer_details) { for (const l of String(invoice.customer_details).split('\n')) { text(l, 15, 9); y += 5; } }
