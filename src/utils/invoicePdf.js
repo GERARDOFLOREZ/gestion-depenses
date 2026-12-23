@@ -7,14 +7,21 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   const cur = invoice.currency;
   const money = (v) => `${n(v).toFixed(2)} ${cur}`;
   const vatOn = !!invoice.vat_enabled;
-  const s = settings || {};
+  const s = (invoice.issuer && Object.keys(invoice.issuer).length ? invoice.issuer : settings) || {};
   let y = 18;
   const text = (txt, x, size = 10, bold = false, align = 'left') => {
     doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
     doc.text(String(txt), x, y, { align });
   };
   text(s.legal_name || company || '', 15, 16, true); y += 7;
-  for (const l of [s.address, s.tax_id, s.phone].filter(Boolean)) { text(l, 15, 9); y += 5; }
+  const idLines = [
+    [s.legal_form, s.capital && `Capital : ${s.capital}`].filter(Boolean).join(' — '), s.address,
+    [s.tax_id && `ICE/IF : ${s.tax_id}`, s.rc && `RC : ${s.rc}`].filter(Boolean).join('  ·  '),
+    [s.patente && `Patente : ${s.patente}`, s.cnss && `CNSS : ${s.cnss}`].filter(Boolean).join('  ·  '),
+    s.phone && `Tél : ${s.phone}`,
+    ...(Array.isArray(s.extra_fields) ? s.extra_fields.map((f) => `${f.label} : ${f.value}`) : []),
+  ].filter(Boolean);
+  for (const l of idLines) { text(String(l).slice(0, 70), 15, 9); y += 5; }
   y = 18;
   const base = isCredit ? 'AVOIR' : 'FACTURE';
   const title = invoice.status === 'draft' ? `${base} (BROUILLON)` : base;
@@ -55,6 +62,10 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   if (invoice.status === 'refunded' && invoice.refunded_on) { y += 2; text(`Remboursé le ${invoice.refunded_on}`, 15, 10, true); y += 6; }
   if (invoice.status === 'paid' && invoice.paid_on) { y += 2; text(`Payée le ${invoice.paid_on}`, 15, 10, true); y += 6; }
   if (invoice.note) { y += 4; text(String(invoice.note).slice(0, 110), 15, 9); y += 6; }
+  if (!isCredit) {
+    const pay = [s.default_payment_mode && `Mode de paiement : ${s.default_payment_mode}`, s.rib && `RIB : ${s.rib}`, s.late_penalty && `Pénalités de retard : ${s.late_penalty}`, s.early_discount && `Escompte : ${s.early_discount}`].filter(Boolean);
+    if (pay.length) { y += 4; text('Paiement', 15, 9, true); y += 5; for (const l of pay) { text(String(l).slice(0, 110), 15, 9); y += 5; } }
+  }
   if (!isCredit && s.payment_terms) { y += 4; text('Conditions de paiement', 15, 9, true); y += 5; text(String(s.payment_terms).slice(0, 110), 15, 9); y += 6; }
   if (s.footer) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(String(s.footer).slice(0, 120), 105, 285, { align: 'center' }); }
   return new Uint8Array(doc.output('arraybuffer'));
