@@ -1,0 +1,1 @@
+-- schema_v40 : appliquée en migration 'schema_v40_invoice_references_items' (colonnes de références sur invoices + table invoice_items). Voir supabase list_migrations pour le détail.

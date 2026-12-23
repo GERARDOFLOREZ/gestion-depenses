@@ -21,6 +21,8 @@ const ERRORS = {
   bad_original: "La facture d'origine doit être émise ou payée.",
   original_not_paid: "Le remboursement n'est possible que pour une facture déjà payée (sinon l'avoir réduit simplement le montant à encaisser).",
   not_credit_note: "Ce document n'est pas un avoir.",
+  exceeds_due: 'Le montant dépasse le reste à payer.',
+  bad_amount: 'Indique un montant supérieur à 0.',
 };
 const msg = (err) => {
   const m = String(err?.message ?? '');
@@ -29,7 +31,7 @@ const msg = (err) => {
 };
 
 /** Émettre (numéro automatique), marquer payée (crée la recette) ou annuler (motif obligatoire). */
-function InvoiceActions({ invoice, originalStatus, onDone }) {
+function InvoiceActions({ invoice, originalStatus, due, onDone }) {
   const credit = invoice.kind === 'credit_note';
   const { accounts } = useAccounts();
   const [mode, setMode] = useState(null); // 'issue' | 'pay' | 'cancel'
@@ -38,6 +40,7 @@ function InvoiceActions({ invoice, originalStatus, onDone }) {
   const [paidOn, setPaidOn] = useState(getTodayISO());
   const [account, setAccount] = useState('');
   const [reason, setReason] = useState('');
+  const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const usable = accounts.filter((a) => a.currency === invoice.currency);
@@ -56,7 +59,8 @@ function InvoiceActions({ invoice, originalStatus, onDone }) {
     return (
       <div className="prod-actions-row">
         {invoice.status === 'draft' && <button type="button" className="prod-action" onClick={() => setMode('issue')}>📤 {t('Émettre')}</button>}
-        {invoice.status === 'issued' && !credit && <button type="button" className="prod-action" onClick={() => setMode('pay')}>✅ {t('Marquer payée')}</button>}
+        {(invoice.status === 'issued' || invoice.status === 'partial') && !credit && <button type="button" className="prod-action" onClick={() => setMode('pay')}>✅ {t('Marquer payée')}</button>}
+        {(invoice.status === 'issued' || invoice.status === 'partial') && !credit && <button type="button" className="prod-action" onClick={() => { setAmount(''); setMode('partial'); }}>💰 {t('Enregistrer un paiement / acompte')}</button>}
         {invoice.status === 'issued' && credit && originalStatus === 'paid' && <button type="button" className="prod-action" onClick={() => setMode('refund')}>💸 {t('Rembourser le client')}</button>}
         {invoice.status === 'issued' && <button type="button" className="prod-action" onClick={() => setMode('cancel')}>🚫 {t('Annuler')}</button>}
       </div>
@@ -84,6 +88,21 @@ function InvoiceActions({ invoice, originalStatus, onDone }) {
           </div>
           {usable.length === 0 && <p className="form-error">{t('Aucun compte dans la devise de cette facture.')}</p>}
           <button type="button" disabled={busy || !accountId} onClick={() => run('mark_invoice_paid', { p_invoice: invoice.id, p_paid_on: paidOn, p_account: accountId })}>{t('Confirmer le paiement')}</button>
+        </>
+      )}
+      {mode === 'partial' && (
+        <>
+          <p className="hint">{t('Reste à payer')} : {Number(due ?? invoice.total_ttc).toFixed(2)} {invoice.currency}. {t("Chaque paiement est ajouté en recette (HT) avec sa TVA à part ; la facture est soldée quand le reste est à 0.")}</p>
+          <div className="form-group"><label htmlFor="ia-amount">{t('Montant encaissé')}</label><input id="ia-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="ia-paid">{t('Date du paiement')}</label><input id="ia-paid" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></div>
+          <div className="form-group">
+            <label htmlFor="ia-acc">{t('Compte encaissé')}</label>
+            <select id="ia-acc" value={accountId} onChange={(e) => setAccount(e.target.value)}>
+              {usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </div>
+          {usable.length === 0 && <p className="form-error">{t('Aucun compte dans la devise de cette facture.')}</p>}
+          <button type="button" disabled={busy || !accountId} onClick={() => run('record_invoice_payment', { p_invoice: invoice.id, p_amount: Number(String(amount).replace(',', '.')), p_paid_on: paidOn, p_account: accountId })}>{t('Confirmer le paiement')}</button>
         </>
       )}
       {mode === 'refund' && (

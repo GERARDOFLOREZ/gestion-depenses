@@ -1,5 +1,5 @@
 /** Facture (PDF). Identité de l'entreprise = réglages de facturation ; colonne TVA seulement si la facture est avec TVA. */
-export async function buildInvoicePdf({ invoice, settings, company, originalNumber }) {
+export async function buildInvoicePdf({ invoice, settings, company, originalNumber, due }) {
   const isCredit = invoice.kind === 'credit_note';
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -62,6 +62,7 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   const tot = (label, v, bold = false) => { text(label, 150, 10, bold, 'right'); text(money(v), 195, 10, bold, 'right'); y += 6; };
   if (n(invoice.discount_pct) > 0) { tot(`Sous-total avant remise`, sub); tot(`Remise globale ${n(invoice.discount_pct)} %`, -(Math.round(sub * n(invoice.discount_pct)) / 100)); }
   if (vatOn) { tot('Total HT', invoice.total_ht); tot('TVA', invoice.total_vat); tot(isCredit ? 'Total TTC à rembourser / déduire' : 'Total TTC', invoice.total_ttc, true); } else tot(isCredit ? 'Total à rembourser / déduire' : 'Total', invoice.total_ttc, true);
+  if (n(invoice.paid_amount) > 0 && invoice.status !== 'paid' && !isCredit) { tot('Déjà versé', invoice.paid_amount); tot('Reste à payer', due ?? (n(invoice.total_ttc) - n(invoice.paid_amount)), true); }
   if (invoice.status === 'refunded' && invoice.refunded_on) { y += 2; text(`Remboursé le ${invoice.refunded_on}`, 15, 10, true); y += 6; }
   if (invoice.status === 'paid' && invoice.paid_on) { y += 2; text(`Payée le ${invoice.paid_on}`, 15, 10, true); y += 6; }
   if (invoice.note) { y += 4; text(String(invoice.note).slice(0, 110), 15, 9); y += 6; }

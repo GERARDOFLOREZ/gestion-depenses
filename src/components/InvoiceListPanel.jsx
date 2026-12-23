@@ -7,7 +7,7 @@ import { buildInvoicePdf } from '../utils/invoicePdf';
 import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
 
-const STATUS = { draft: '📝 Brouillon', issued: '📤 Émise', paid: '✅ Payée', cancelled: '🚫 Annulée', refunded: '💸 Remboursé' };
+const STATUS = { draft: '📝 Brouillon', issued: '📤 Émise', paid: '✅ Payée', cancelled: '🚫 Annulée', partial: '🟡 Partiellement payée', refunded: '💸 Remboursé' };
 
 /** Liste des factures de l'activité + création/modification des brouillons. */
 function InvoiceListPanel() {
@@ -43,7 +43,7 @@ function InvoiceListPanel() {
   const downloadPdf = async (inv) => {
     setError('');
     try {
-      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '', originalNumber: rows.find((r) => r.id === inv.original_invoice_id)?.number });
+      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '', originalNumber: rows.find((r) => r.id === inv.original_invoice_id)?.number, due: inv.kind !== 'credit_note' ? dueOf(inv) : undefined });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = `${inv.kind === 'credit_note' ? 'Avoir' : 'Facture'} ${inv.number ?? 'brouillon'} - ${inv.customer_name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
@@ -53,6 +53,10 @@ function InvoiceListPanel() {
   };
 
   const byId = (id) => rows.find((r) => r.id === id);
+  const dueOf = (inv) => {
+    const credits = rows.filter((r) => r.original_invoice_id === inv.id && (r.status === 'issued' || r.status === 'refunded')).reduce((s, r) => s + Number(r.total_ttc), 0);
+    return Math.round((Number(inv.total_ttc) - credits - Number(inv.paid_amount ?? 0)) * 100) / 100;
+  };
   if (editing) {
     const isNewCredit = editing !== 'new' && editing.credit;
     const editInv = editing === 'new' || isNewCredit ? null : editing;
@@ -72,7 +76,8 @@ function InvoiceListPanel() {
           <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), { code: inv.currency })}</div>
           {inv.status === 'cancelled' && inv.cancel_reason && <div className="hint">{t('Motif')} : {inv.cancel_reason}</div>}
           <button type="button" className="prod-action" onClick={() => downloadPdf(inv)}>📄 {t('Télécharger le PDF')}</button>
-          {(inv.status === 'draft' || inv.status === 'issued') && <InvoiceActions invoice={inv} originalStatus={byId(inv.original_invoice_id)?.status} onDone={() => setTick((x) => x + 1)} />}
+          {inv.kind !== 'credit_note' && (inv.status === 'issued' || inv.status === 'partial') && Number(inv.paid_amount ?? 0) > 0 && <div className="hint">{t('Déjà versé')} : {formatAmount(Number(inv.paid_amount), { code: inv.currency })} · {t('Reste à payer')} : {formatAmount(dueOf(inv), { code: inv.currency })}</div>}
+          {(inv.status === 'draft' || inv.status === 'issued' || inv.status === 'partial') && <InvoiceActions invoice={inv} due={inv.kind !== 'credit_note' ? dueOf(inv) : undefined} originalStatus={byId(inv.original_invoice_id)?.status} onDone={() => setTick((x) => x + 1)} />}
           {inv.kind !== 'credit_note' && (inv.status === 'issued' || inv.status === 'paid') && (
             <button type="button" className="prod-action" onClick={() => setEditing({ credit: true, original: inv })}>🧾 {t('Créer un avoir')}</button>
           )}
