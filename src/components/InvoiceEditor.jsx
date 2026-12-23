@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import { useAuth } from '../hooks/useAuth';
@@ -32,13 +32,40 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
     ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate), unit: l.unit ?? '', disc: l.disc ? String(l.disc) : '', neg: !!l.neg, kind: l.kind ?? '' }))
     : [newLine(1)]));
   const [discount, setDiscount] = useState(() => { const d = invoice?.discount_pct ?? orig?.discount_pct; return d ? String(d) : ''; });
+  const [po, setPo] = useState(invoice?.po_number ?? '');
+  const [bl, setBl] = useState(invoice?.delivery_note ?? '');
+  const [deliveryAddress, setDeliveryAddress] = useState(invoice?.delivery_address ?? '');
+  const [payMode, setPayMode] = useState(invoice ? (invoice.payment_mode ?? '') : (settings?.default_payment_mode ?? ''));
+  const [extras, setExtras] = useState(() => (Array.isArray(invoice?.extra_fields) ? invoice.extra_fields.map((f) => ({ label: f.label ?? '', value: f.value ?? '' })) : []));
+  const [items, setItems] = useState([]);
+  const [itemsTick, setItemsTick] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
 
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const { data } = await supabase.from('invoice_items').select('*').eq('space_id', spaceId).order('label');
+      if (!off) setItems(data ?? []);
+    })();
+    return () => { off = true; };
+  }, [spaceId, itemsTick]);
+
   const totals = invoiceTotals(lines, vatOn, discount);
   const setLine = (id, patch) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const addLine = (over) => setLines((ls) => [...ls, newLine(Math.max(0, ...ls.map((l) => l.id)) + 1, over)]);
+  const addSaved = (id) => {
+    const it = items.find((x) => x.id === id);
+    if (it) addLine({ desc: it.label, unit: it.unit ?? '', price: String(it.price), vat: String(it.vat), kind: it.kind ?? '', neg: !!it.neg });
+  };
+  const saveItem = async (l) => {
+    setError('');
+    if (!l.desc.trim()) return setError(t('Chaque ligne doit avoir une description.'));
+    const { error: err } = await supabase.from('invoice_items').insert({ space_id: spaceId, user_id: ownerId ?? user?.id, label: l.desc.trim(), unit: l.unit.trim() || null, price: num(l.price), vat: num(l.vat), kind: l.kind || null, neg: !!l.neg });
+    if (err) return setError(t("Impossible d'enregistrer cet élément."));
+    setItemsTick((x) => x + 1);
+  };
   const delLine = (id) => setLines((ls) => (ls.length > 1 ? ls.filter((l) => l.id !== id) : ls));
 
   const pickCustomer = (id) => {
@@ -67,6 +94,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
     if (gd < 0 || gd > 100) return setError(t('La remise doit être entre 0 et 100 %.'));
     const row = {
       discount_pct: gd,
+      ...(credit ? {} : { po_number: po.trim() || null, delivery_note: bl.trim() || null, delivery_address: deliveryAddress.trim() || null, payment_mode: payMode.trim() || null, extra_fields: extras.filter((f) => f.label.trim() && f.value.trim()).map((f) => ({ label: f.label.trim(), value: f.value.trim() })) }),
       customer_id: customerId || null, customer_name: customerName.trim(), customer_details: details.trim() || null,
       currency, issue_date: issueDate || null, note: note.trim() || null, lines: clean, vat_enabled: vatOn,
       total_ht: totals.ht, total_vat: totals.vat, total_ttc: totals.ttc,
@@ -113,7 +141,33 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
       </div>
         </>
       )}
+      {!credit && (
+        <>
+          <div className="form-group"><label htmlFor="inv-po">{t('N° de bon de commande (facultatif)')}</label><input id="inv-po" maxLength={60} value={po} onChange={(e) => setPo(e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="inv-bl">{t('N° de bon de livraison (facultatif)')}</label><input id="inv-bl" maxLength={60} value={bl} onChange={(e) => setBl(e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="inv-deliv">{t('Adresse de livraison (facultatif)')}</label><input id="inv-deliv" maxLength={300} value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="inv-pay">{t('Mode de paiement (facultatif)')}</label><input id="inv-pay" maxLength={60} value={payMode} onChange={(e) => setPayMode(e.target.value)} /></div>
+          <span className="field-label">{t('Autres rubriques à afficher (libres)')}</span>
+          {extras.map((f, i) => (
+            <div key={i} className="form-row" data-extra={i}>
+              <input aria-label={t('Titre')} placeholder={t('Titre (ex. : Agrément n°)')} maxLength={60} value={f.label} onChange={(e) => setExtras((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+              <input aria-label={t('Valeur')} placeholder={t('Valeur')} maxLength={120} value={f.value} onChange={(e) => setExtras((xs) => xs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
+              <button type="button" className="prod-action" onClick={() => setExtras((xs) => xs.filter((_, j) => j !== i))}>🗑</button>
+            </div>
+          ))}
+          {extras.length < 20 && <button type="button" className="prod-action" onClick={() => setExtras((xs) => [...xs, { label: '', value: '' }])}>➕ {t('Ajouter une rubrique')}</button>}
+        </>
+      )}
       <span className="field-label">{t('Lignes')}</span>
+      {items.length > 0 && (
+        <div className="form-group">
+          <label htmlFor="inv-saved">{t('Ajouter un élément enregistré')}</label>
+          <select id="inv-saved" value="" onChange={(e) => addSaved(e.target.value)}>
+            <option value="">{t('— Choisir —')}</option>
+            {items.map((it) => <option key={it.id} value={it.id}>{it.label}</option>)}
+          </select>
+        </div>
+      )}
       {lines.map((l, i) => (
         <div key={l.id} className="supplier-card expense-form" data-line={i}>
           <input aria-label={t('Description')} placeholder={t('Description')} value={l.desc} onChange={(e) => setLine(l.id, { desc: e.target.value })} maxLength={200} />
@@ -124,6 +178,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
           <label className="hint"><input type="checkbox" aria-label={t('Ligne en moins')} checked={l.neg} onChange={(e) => setLine(l.id, { neg: e.target.checked })} /> {t('Ligne « en moins » (reprise de consigne, remise exceptionnelle…)')}</label>
           {vatOn && <input aria-label={t('TVA %')} placeholder={t('TVA %')} inputMode="decimal" value={l.vat} onChange={(e) => setLine(l.id, { vat: e.target.value })} />}
           <p className="hint">{t('Total de la ligne')} : {formatAmount(lineTotal(l), { code: currency })}</p>
+          {!credit && <button type="button" className="prod-action" onClick={() => saveItem(l)}>💾 {t('Enregistrer cet élément pour le réutiliser')}</button>}
           {lines.length > 1 && <button type="button" className="prod-action" onClick={() => delLine(l.id)}>🗑 {t('Retirer la ligne')}</button>}
         </div>
       ))}

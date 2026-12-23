@@ -35,6 +35,9 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   text(isCredit ? 'Avoir pour' : 'Facturé à', 15, 9, true); y += 5;
   text(invoice.customer_name || '', 15, 11, true); y += 5;
   if (invoice.customer_details) { for (const l of String(invoice.customer_details).split('\n')) { text(l, 15, 9); y += 5; } }
+  const refs = [invoice.po_number && `Bon de commande : ${invoice.po_number}`, invoice.delivery_note && `Bon de livraison : ${invoice.delivery_note}`, invoice.delivery_address && `Livraison : ${invoice.delivery_address}`, invoice.payment_mode && `Mode de paiement : ${invoice.payment_mode}`,
+    ...(Array.isArray(invoice.extra_fields) ? invoice.extra_fields.map((f) => `${f.label} : ${f.value}`) : [])].filter(Boolean);
+  if (refs.length) { y += 3; for (const l of refs) { text(String(l).slice(0, 95), 15, 9); y += 5; } }
   y += 6;
   // en-tête du tableau
   const lns = Array.isArray(invoice.lines) ? invoice.lines : [];
@@ -63,7 +66,7 @@ export async function buildInvoicePdf({ invoice, settings, company, originalNumb
   if (invoice.status === 'paid' && invoice.paid_on) { y += 2; text(`Payée le ${invoice.paid_on}`, 15, 10, true); y += 6; }
   if (invoice.note) { y += 4; text(String(invoice.note).slice(0, 110), 15, 9); y += 6; }
   if (!isCredit) {
-    const pay = [s.default_payment_mode && `Mode de paiement : ${s.default_payment_mode}`, s.rib && `RIB : ${s.rib}`, s.late_penalty && `Pénalités de retard : ${s.late_penalty}`, s.early_discount && `Escompte : ${s.early_discount}`].filter(Boolean);
+    const pay = [s.default_payment_mode && !invoice.payment_mode && `Mode de paiement : ${s.default_payment_mode}`, s.rib && `RIB : ${s.rib}`, s.late_penalty && `Pénalités de retard : ${s.late_penalty}`, s.early_discount && `Escompte : ${s.early_discount}`].filter(Boolean);
     if (pay.length) { y += 4; text('Paiement', 15, 9, true); y += 5; for (const l of pay) { text(String(l).slice(0, 110), 15, 9); y += 5; } }
   }
   if (!isCredit && s.payment_terms) { y += 4; text('Conditions de paiement', 15, 9, true); y += 5; text(String(s.payment_terms).slice(0, 110), 15, 9); y += 6; }
