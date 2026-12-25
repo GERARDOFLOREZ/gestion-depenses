@@ -46,7 +46,7 @@ function GroupHome({ onOpen }) {
       const currencyOf = Object.fromEntries((acc.data || []).map((a) => [a.id, a.currency || 'MAD']));
       const figures = {};
       (inc.data || []).forEach((r) => add(figures, r.space_id, rowCode(r, currencyOf), 'sales', r.amount));
-      (exp.data || []).filter((r) => r.status !== 'planned').forEach((r) => add(figures, r.space_id, rowCode(r, currencyOf), 'spent', r.amount));
+      (exp.data || []).filter((r) => r.status !== 'planned' && r.category !== 'tva_rendue').forEach((r) => add(figures, r.space_id, rowCode(r, currencyOf), 'spent', r.amount));
       const closings = {};
       (clo.data || []).forEach((r) => { if (!closings[r.space_id]) closings[r.space_id] = { ...r, currency: currencyOf[r.account_id] || 'MAD' }; });
       setData({ figures, closings });

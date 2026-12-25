@@ -4,7 +4,7 @@ import { useSpace } from './useSpace';
 import { useLanguage } from './useLanguage';
 import { t } from '../i18n';
 import { CATEGORIES, SALARY_CATEGORY, SOCIAL_CATEGORY, getCategoryById } from '../data/categories';
-import { INCOME_CATEGORIES, SALES_CATEGORY, BUSINESS_INCOME_CATEGORIES, CLIENT_REFUND_CATEGORY, getIncomeCategoryById } from '../data/incomeCategories';
+import { INCOME_CATEGORIES, SALES_CATEGORY, BUSINESS_INCOME_CATEGORIES, CLIENT_REFUND_CATEGORY, VAT_COLLECTED_CATEGORY, VAT_RETURNED_CATEGORY, getIncomeCategoryById } from '../data/incomeCategories';
 
 const translateLabel = (c) => ({ ...c, label: t(c.label) });
 
@@ -37,9 +37,9 @@ export function useCategories() {
       incomeCategories,
       customList: custom,
       getExpenseCategory: (id) =>
-        expenseCategories.find((c) => c.id === id) || getCategoryById(id),
+        expenseCategories.find((c) => c.id === id) || (id === VAT_RETURNED_CATEGORY.id ? translateLabel(VAT_RETURNED_CATEGORY) : getCategoryById(id)),
       getIncomeCategory: (id) =>
-        incomeCategories.find((c) => c.id === id) || getIncomeCategoryById(id),
+        incomeCategories.find((c) => c.id === id) || (id === VAT_COLLECTED_CATEGORY.id ? translateLabel(VAT_COLLECTED_CATEGORY) : getIncomeCategoryById(id)),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCategories.rows, locale, business]);

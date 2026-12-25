@@ -1,0 +1,17 @@
+import fs from 'fs';
+import { execSync } from 'child_process';
+import { buildReportPdf, buildReportData } from '../../src/utils/periodReport.js';
+import { buildVatReport } from '../../src/utils/vatReport.js';
+const accounts = [{ id: 'a', currency: 'MAD' }];
+const incomes = [{ category: 'tva_collectee', amount: 60, date: '2026-12-05', account_id: 'a', label: 'F1' }, { category: 'ventes', amount: 300, date: '2026-12-05', account_id: 'a', label: 'v' }];
+const expenses = [{ category: 'x', amount: 120, vat_amount: 20, date: '2026-12-06', account_id: 'a', label: 'farine', status: 'done' }];
+const data = buildReportData({ expenses, incomes, accounts });
+const vat = buildVatReport({ expenses, incomes, accounts, start: '2026-12-01', end: '2026-12-31' });
+const bytes = await buildReportPdf({ spaceName: 'Amal', start: '2026-12-01', end: '2026-12-31', data, vat, counts: { expenses: 1, incomes: 2 } });
+fs.mkdirSync('/tmp/claude-0/shared', { recursive: true });
+fs.writeFileSync('/tmp/claude-0/shared/rapport-tva.pdf', bytes);
+const txt = execSync('pdftotext -layout /tmp/claude-0/shared/rapport-tva.pdf -').toString();
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('KO', m); } };
+ok(/TVA \(MAD\)/.test(txt), 'bloc TVA'); ok(/TVA collectée : 60\.00/.test(txt), 'collectée 60'); ok(/TVA déductible : 20\.00/.test(txt), 'déductible 20');
+ok(/TVA à reverser : 40\.00 MAD/.test(txt), 'à reverser 40'); ok(/Ventes : 300\.00/.test(txt) && !/Ventes : 360/.test(txt), 'ventes hors TVA');
+console.log(bad ? 'ECHEC' : 'OK PDF TVA'); process.exit(bad ? 1 : 0);

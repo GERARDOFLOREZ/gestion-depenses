@@ -290,12 +290,12 @@ function ReservesPage() {
     const out = {};
     const bag = (code) => (out[code] ||= { sales: 0, other: 0, expenses: 0, assets: 0, provisions: 0, salary: 0, result: 0 });
     const inYear = (d) => String(d).slice(0, 4) === year;
-    allIncomes.filter((r) => inYear(r.date) && r.category !== 'apport').forEach((r) => {
+    allIncomes.filter((r) => inYear(r.date) && r.category !== 'apport' && r.category !== 'tva_collectee').forEach((r) => {
       const code = getRowCurrency(r)?.code;
       if (!code) return;
       bag(code)[r.category === 'ventes' ? 'sales' : 'other'] += Number(r.amount);
     });
-    allExpenses.filter((r) => inYear(r.date) && r.status !== 'planned').forEach((r) => {
+    allExpenses.filter((r) => inYear(r.date) && r.status !== 'planned' && r.category !== 'tva_rendue').forEach((r) => {
       const code = getRowCurrency(r)?.code;
       if (code) bag(code).expenses += Number(r.amount);
     });

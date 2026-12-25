@@ -61,6 +61,7 @@ export const BUSINESS_ACTIVITY_MENU = [
       { id: 'cash', icon: '🧾', label: 'Caisse du jour' },
       { id: 'incomes', icon: '💵', label: 'Revenus' },
       { id: 'customers', icon: '🧑‍💼', label: 'Clients' },
+      { id: 'invoices', icon: '📄', label: 'Factures', owner: true },
     ],
   },
   {

@@ -13,6 +13,7 @@ import AmountField from './AmountField';
 import CreditFields from './CreditFields';
 import { useCredit, emptyCredit } from '../hooks/useCredit';
 import { useCurrency } from '../hooks/useCurrency';
+import { useVatSettings, vatIncluded } from '../hooks/useVatSettings';
 import { t } from '../i18n';
 
 function tomorrowISO() {
@@ -31,6 +32,10 @@ const emptyForm = {
   account_id: '',
   supplier_id: '',
   new_supplier: '',
+  vat_on: false,
+  vat_rate: '',
+  vat_amount: '',
+  vat_manual: false,
 };
 
 const NEW_SUPPLIER = '__new';
@@ -43,6 +48,7 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
   const { business, spaceId } = useSpace();
   const { suppliers } = useExtras();
   const credit = useCredit();
+  const vatCfg = useVatSettings();
   const { currencyCode } = useCurrency();
   const [creditForm, setCreditForm] = useState(emptyCredit);
   const [file, setFile] = useState(null);
@@ -74,6 +80,10 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         account_id: editingExpense.account_id || '',
         supplier_id: editingExpense.supplier_id || '',
         new_supplier: '',
+        vat_on: editingExpense.vat_amount != null,
+        vat_rate: editingExpense.vat_rate != null ? String(editingExpense.vat_rate) : '',
+        vat_amount: editingExpense.vat_amount != null ? String(editingExpense.vat_amount) : '',
+        vat_manual: editingExpense.vat_amount != null,
       });
     } else {
       setForm(emptyForm);
@@ -129,6 +139,23 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
         ? { date_mode: form.status === 'planned' ? form.date_mode : 'exact' }
         : {}),
     };
+
+    // TVA déductible incluse dans le montant (facultative ; seulement si la TVA est activée)
+    if (vatCfg.enabled || (isEditing && editingExpense.vat_amount != null)) {
+      if (form.vat_on && !form.isRange) {
+        const rate = Number(String(form.vat_rate).replace(',', '.'));
+        const vat = form.vat_manual ? Number(String(form.vat_amount).replace(',', '.')) : vatIncluded(fields.amount, rate);
+        if (!(rate >= 0 && rate <= 100) || !(vat >= 0) || vat > Number(fields.amount)) {
+          setError(t('La TVA doit être comprise entre 0 et le montant de la dépense.'));
+          return;
+        }
+        payload.vat_rate = rate;
+        payload.vat_amount = Math.round(vat * 100) / 100;
+      } else if (isEditing && 'vat_amount' in editingExpense) {
+        payload.vat_rate = null;
+        payload.vat_amount = null;
+      }
+    }
 
     let warning = '';
     if (business && !useCreditNow) {
@@ -326,6 +353,34 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
           onChange={handleChange}
         />
       </div>
+
+      {business && vatCfg.enabled && !form.isRange && (
+        <div className="form-group">
+          <label>
+            <input type="checkbox" id="exp-vat-on" checked={form.vat_on}
+              onChange={(e) => setForm((p) => ({ ...p, vat_on: e.target.checked, vat_rate: e.target.checked && !p.vat_rate ? String(vatCfg.rate) : p.vat_rate, vat_manual: false }))} />
+            {' '}{t('Ce montant comprend de la TVA récupérable')}
+          </label>
+          {form.vat_on && (
+            <>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="exp-vat-rate">{t('Taux de TVA (%)')}</label>
+                  <input id="exp-vat-rate" type="text" inputMode="decimal" value={form.vat_rate}
+                    onChange={(e) => setForm((p) => ({ ...p, vat_rate: e.target.value, vat_manual: false }))} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="exp-vat-amount">{t('TVA incluse')}</label>
+                  <input id="exp-vat-amount" type="text" inputMode="decimal"
+                    value={form.vat_manual ? form.vat_amount : String(vatIncluded(form.amount, String(form.vat_rate).replace(',', '.')))}
+                    onChange={(e) => setForm((p) => ({ ...p, vat_amount: e.target.value, vat_manual: true }))} />
+                </div>
+              </div>
+              <p className="hint">{t('Le montant saisi est TTC : la TVA est calculée à partir du taux, et tu peux la corriger selon ta facture.')}</p>
+            </>
+          )}
+        </div>
+      )}
 
       {business && (
         <>

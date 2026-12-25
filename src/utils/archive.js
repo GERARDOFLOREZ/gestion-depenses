@@ -38,12 +38,12 @@ export function summarize(year, expenses, incomes, accounts) {
     return per[c];
   };
   for (const e of expenses) {
-    if (e.status === 'planned') continue;
+    if (e.status === 'planned' || e.category === 'tva_rendue') continue;
     const s = slot(cur(e)); const m = Number(String(e.date).slice(5, 7)) - 1;
     s.expenses += Number(e.amount); s.months[m].expenses += Number(e.amount);
   }
   for (const i of incomes) {
-    if (i.category === 'apport') continue; // l'apport du patron n'est pas un revenu
+    if (i.category === 'apport' || i.category === 'tva_collectee') continue; // ni l'apport du patron ni la TVA collectée ne sont des revenus
     const s = slot(cur(i)); const m = Number(String(i.date).slice(5, 7)) - 1;
     const key = i.category === 'ventes' ? 'sales' : 'other';
     s[key] += Number(i.amount); s.months[m][key] += Number(i.amount);

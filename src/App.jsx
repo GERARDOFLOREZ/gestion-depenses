@@ -44,6 +44,7 @@ import ClosingPage from './components/ClosingPage';
 import ArchivePage from './components/ArchivePage';
 import ExportPage from './components/ExportPage';
 import ExcelExportPage from './components/ExcelExportPage';
+import InvoicesPage from './components/InvoicesPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
@@ -307,6 +308,7 @@ function Shell({
         {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
         {activeTab === 'customers' && inActivity && <section className="tab-panel"><CustomersPage onDebts={() => setActiveTab('debts')} /></section>}
+        {activeTab === 'invoices' && inActivity && isOwner && <section className="tab-panel"><InvoicesPage /></section>}
         {activeTab === 'cash' && inActivity && <section className="tab-panel"><CashDayPage /></section>}
 
         {activeTab === 'accounts' && (

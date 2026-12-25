@@ -32,7 +32,7 @@ export function computeStats(d) {
   const { currency, range, today } = d;
   const cur = (r) => (r.on_credit ? r.credit_currency : d.currencyOf[r.account_id] || 'MAD');
   const sales = d.incomes.filter((r) => cur(r) === currency);
-  const spend = d.expenses.filter((r) => cur(r) === currency && r.status !== 'planned');
+  const spend = d.expenses.filter((r) => cur(r) === currency && r.status !== 'planned' && r.category !== 'tva_rendue');
   const inP = (r) => within(r.date, range.start, range.end);
   const inPrev = (r) => within(r.date, range.prevStart, range.prevEnd);
   const sum = (rows) => round2(rows.reduce((n, r) => n + Number(r.amount), 0));
