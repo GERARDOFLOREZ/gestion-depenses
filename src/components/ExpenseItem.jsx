@@ -53,6 +53,7 @@ function ExpenseItem({ expense, onEdit }) {
           {formatDate(expense.date)}
           {account ? ` · ${account.name}` : ''}
           {supplier ? ` · 🏭 ${supplier.name}` : ''}
+          {business && expense.vat_amount != null && Number(expense.vat_amount) > 0 ? ` · ${t('dont TVA')} ${formatAmount(expense.vat_amount, currency)}` : ''}
           {st ? (st.settled ? ` · ✅ ${t('Payée')}` : st.left !== null ? ` · 🕒 ${t('Reste à payer')} ${formatAmount(st.left, currency)}` : ` · 🕒 ${t('À crédit')}`) : ''}
         </p>
       </div>

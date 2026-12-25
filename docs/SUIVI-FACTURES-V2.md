@@ -54,7 +54,7 @@ Limite connue : si le préfixe des avoirs = celui des factures, l'émission éch
 ## Étape 4 — TVA à reverser (découpage)
 Principe : TVA à reverser (période) = TVA collectée (catégorie `tva_collectee`) − TVA rendue aux clients (dépenses `tva_rendue`) − TVA déductible (TVA saisie sur les dépenses). Résultat négatif = crédit de TVA. Jamais de mélange de devises ; Perso/CESAM jamais inclus ; visible seulement en mode entreprise propriétaire avec TVA activée.
 - [x] D1 SQL v43 : `expenses.vat_rate` + `expenses.vat_amount` (TVA incluse dans le montant, facultative, contrôlée : 0 ≤ TVA ≤ montant) + dry-run + rollback — APPLIQUÉE, dry-run OK (120 TTC dont 20 TVA accepté ; TVA > montant, taux > 100, TVA négative et baisse du montant sous la TVA refusés ; dépense sans TVA OK)
-- [ ] D2 Formulaire de dépense : « TVA incluse » (taux proposé = taux par défaut des réglages de facturation, montant calculé et modifiable, saisie libre), affichée sur la ligne de dépense ; seulement si TVA activée ; traductions
+- [x] D2 Formulaire de dépense : « TVA incluse » (taux proposé = taux par défaut des réglages de facturation, montant calculé et modifiable, saisie libre), affichée sur la ligne de dépense ; seulement si TVA activée ; traductions — FAIT, test expense-vat.cjs TOUT PASSE (taux proposé, TVA calculée et modifiable, TVA > montant refusée, champ caché sans TVA, « dont TVA » sur la ligne)
 - [ ] D3 Écran « TVA » (onglet dans Factures) : choix mensuel / trimestriel / année, par devise : collectée, rendue, déductible, à reverser / crédit ; détail des lignes
 - [ ] D4 Export : feuille « TVA » dans l'export Excel + ligne dans le rapport PDF de période ; test
 - [ ] D5 Vérification globale, régression, advisors, préversion + captures
