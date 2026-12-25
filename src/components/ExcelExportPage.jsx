@@ -6,6 +6,7 @@ import { useCategories } from '../hooks/useCategories';
 import { fetchAll } from '../utils/fetchAll';
 import { buildExportXlsx } from '../utils/excelExport';
 import { buildReportData, buildReportPdf } from '../utils/periodReport';
+import { buildVatReport } from '../utils/vatReport';
 import { XLSX_MIME } from '../utils/xlsx';
 import { getTodayISO } from '../utils/formatters';
 import { t } from '../i18n';
@@ -23,7 +24,7 @@ function ExcelExportPage() {
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(today);
-  const [include, setInclude] = useState({ expenses: true, incomes: true, payrolls: false, invoices: false, debts: false, transfers: false });
+  const [include, setInclude] = useState({ expenses: true, incomes: true, payrolls: false, invoices: false, vat: false, debts: false, transfers: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -55,7 +56,8 @@ function ExcelExportPage() {
       const dated = (table) => fetchAll(() => supabase.from(table).select('*').eq('space_id', spaceId).gte('date', start).lte('date', end).order('date'));
       const [expenses, incomes] = [await dated('expenses'), await dated('incomes')];
       const data = buildReportData({ expenses, incomes, accounts, getExpenseCategory });
-      const bytes = await buildReportPdf({ spaceName: currentSpace?.name ?? '', start, end, data, counts: { expenses: expenses.length, incomes: incomes.length } });
+      const vat = canPayrolls ? buildVatReport({ expenses, incomes, accounts, start, end }) : [];
+      const bytes = await buildReportPdf({ spaceName: currentSpace?.name ?? '', start, end, data, vat, counts: { expenses: expenses.length, incomes: incomes.length } });
       save(bytes, 'application/pdf', `Rapport ${fileBase(start, end)}.pdf`);
     } catch (e) {
       setError(e.message || String(e));
@@ -67,14 +69,19 @@ function ExcelExportPage() {
     setError(''); setDone('');
     const { start, end } = range();
     if (!start || !end || start > end) { setError(t('La date de début doit être avant la date de fin.')); return; }
-    if (!Object.entries(include).some(([k, v]) => v && ((k !== 'payrolls' && k !== 'invoices') || canPayrolls))) { setError(t('Coche au moins un type de données.')); return; }
+    if (!Object.entries(include).some(([k, v]) => v && ((k !== 'payrolls' && k !== 'invoices' && k !== 'vat') || canPayrolls))) { setError(t('Coche au moins un type de données.')); return; }
     setBusy(true);
     try {
       const dated = (table) => fetchAll(() => supabase.from(table).select('*').eq('space_id', spaceId).gte('date', start).lte('date', end).order('date'));
-      const inc = { ...include, payrolls: include.payrolls && canPayrolls, invoices: include.invoices && canPayrolls };
+      const inc = { ...include, payrolls: include.payrolls && canPayrolls, invoices: include.invoices && canPayrolls, vat: include.vat && canPayrolls };
       const args = { include: inc, accounts, spaceId, getExpenseCategory, getIncomeCategory };
-      if (inc.expenses) args.expenses = await dated('expenses');
-      if (inc.incomes) args.incomes = await dated('incomes');
+      if (inc.expenses || inc.vat) args.expenses = await dated('expenses');
+      if (inc.incomes || inc.vat) args.incomes = await dated('incomes');
+      if (inc.vat) {
+        args.vat = buildVatReport({ expenses: args.expenses, incomes: args.incomes, accounts, start, end });
+        if (!inc.expenses) args.expenses = [];
+        if (!inc.incomes) args.incomes = [];
+      }
       if (inc.payrolls) {
         args.payrolls = await fetchAll(() => supabase.from('payrolls').select('*').eq('space_id', spaceId).gte('paid_on', start).lte('paid_on', end).order('paid_on'));
         args.employees = await fetchAll(() => supabase.from('employees').select('id, name').eq('space_id', spaceId).order('id'));
@@ -133,6 +140,7 @@ function ExcelExportPage() {
         {opt('incomes', t('Revenus'))}
         {canPayrolls && opt('payrolls', t('Paies'))}
         {canPayrolls && opt('invoices', t('Factures'))}
+        {canPayrolls && opt('vat', t('TVA à reverser'))}
         {opt('debts', t('Dettes (toutes, sans filtre de période)'))}
         {opt('transfers', t('Virements entre espaces'))}
       </div>

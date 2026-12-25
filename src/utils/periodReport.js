@@ -27,7 +27,7 @@ export function buildReportData({ expenses = [], incomes = [], accounts = [], ge
 }
 
 /** PDF du rapport (jspdf chargé à la demande, texte en français comme le récapitulatif d'archive). */
-export async function buildReportPdf({ spaceName, start, end, data, counts }) {
+export async function buildReportPdf({ spaceName, start, end, data, vat = [], counts }) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   let y = 18;
@@ -53,6 +53,14 @@ export async function buildReportPdf({ spaceName, start, end, data, counts }) {
     }
     y += 6;
   }
+  for (const v of vat) {
+    line(`TVA (${v.currency})`, 13, 7, true);
+    line(`TVA collectée : ${v.collected.toFixed(2)}`, 10, 5);
+    line(`TVA rendue aux clients : ${v.returned.toFixed(2)}`, 10, 5);
+    line(`TVA déductible : ${v.deductible.toFixed(2)}`, 10, 5);
+    line(`${v.due >= 0 ? 'TVA à reverser' : 'Crédit de TVA'} : ${Math.abs(v.due).toFixed(2)} ${v.currency}`, 11, 8, true);
+  }
+  if (vat.length) y += 4;
   line(`Opérations incluses : ${counts.expenses} dépenses, ${counts.incomes} revenus`, 9, 6);
   line('Résultat simple = ventes + autres revenus (hors apport du patron) − dépenses ; dépenses prévues non comptées ;', 8, 4);
   line('sans amortissements ni réserves. Les devises ne sont jamais additionnées entre elles.', 8, 5);

@@ -1,0 +1,15 @@
+import { buildExportSheets } from '../../src/utils/excelExport.js';
+import { buildVatReport } from '../../src/utils/vatReport.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('KO', m); } };
+const accounts = [{ id: 'a', name: 'Caisse', currency: 'MAD' }];
+const incomes = [{ category: 'tva_collectee', amount: 60, date: '2026-12-05', account_id: 'a', label: 'F1' }];
+const expenses = [{ category: 'x', amount: 120, vat_amount: 20, date: '2026-12-06', account_id: 'a', label: 'farine', status: 'done' }];
+const vat = buildVatReport({ expenses, incomes, accounts, start: '2026-12-01', end: '2026-12-31' });
+const sheets = buildExportSheets({ include: { vat: true }, vat, accounts });
+ok(sheets.length === 2, '2 feuilles TVA');
+const s = sheets[0];
+ok(s.name === 'TVA à reverser', 'nom feuille résumé : ' + s.name);
+ok(JSON.stringify(s.rows[0]) === JSON.stringify(['MAD', 60, 0, 20, 40, 'TVA à reverser']), 'ligne résumé : ' + JSON.stringify(s.rows[0]));
+ok(sheets[1].rows.length === 2 && sheets[1].rows[0].length === sheets[1].columns.length, 'détail : 2 lignes, colonnes alignées');
+ok(buildExportSheets({ include: { expenses: true }, expenses, accounts, getExpenseCategory: () => ({ label: 'x' }) }).length === 1, 'sans TVA cochée : pas de feuille TVA');
+console.log(bad ? 'ECHEC' : 'OK export TVA'); process.exit(bad ? 1 : 0);
