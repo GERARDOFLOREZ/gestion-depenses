@@ -112,6 +112,10 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   await c.page.waitForSelector('#label');
   await c.page.waitForSelector('#exp-vat-on');
   check(true, 'TVA activée : case « TVA récupérable » visible');
+  check(await c.page.isVisible('#exp-no-invoice-warning'), 'avertissement « sans facture » visible (TVA activée, pas de justificatif)');
+  await c.page.setInputFiles('#expense-receipt', { name: 'f.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgo=', 'base64') });
+  check(!(await c.page.isVisible('#exp-no-invoice-warning')), 'avertissement masqué quand un justificatif est joint');
+  await c.page.setInputFiles('#expense-receipt', []);
   await c.page.fill('#label', 'Achat farine');
   await c.page.fill('#amount', '120');
   await c.page.check('#exp-vat-on');
@@ -145,7 +149,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   await c.page.click('.side-link:has-text("Dépenses")');
   await c.page.waitForSelector('#label');
   await c.page.waitForTimeout(400);
-  check(!(await c.page.isVisible('#exp-vat-on')), 'TVA désactivée : champ caché');
+  check(!(await c.page.isVisible('#exp-vat-on')) && !(await c.page.isVisible('#exp-no-invoice-warning')), 'TVA désactivée : champ et avertissement cachés');
   check((await c.page.textContent('.expense-item')).includes('dont TVA'), 'la ligne affiche « dont TVA » : ' + (await c.page.textContent('.expense-item')).slice(0, 120));
   check(c.errors.length === 0, 'aucune erreur JS (2)');
   await c.ctx.close();
