@@ -9,7 +9,7 @@ import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
 
 /** Factures reçues des fournisseurs : liste, ajout, annulation (motif obligatoire). */
-function SupplierInvoicePanel({ startWithDebt = null, onDone }) {
+function SupplierInvoicePanel({ startWithDebt = null, onDone, onDebts }) {
   const { spaceId } = useSpace();
   const { suppliers, debts } = useExtras();
   const [rows, setRows] = useState([]);
@@ -67,6 +67,7 @@ function SupplierInvoicePanel({ startWithDebt = null, onDone }) {
                 {inv.status === 'cancelled' && inv.cancel_reason && <p className="hint">{t('Motif')} : {inv.cancel_reason}</p>}
                 <div className="prod-actions-row">
                   {inv.receipt_path && <button type="button" className="prod-action" onClick={() => openReceipt(inv.receipt_path)}>📎 {t('Voir la facture')}</button>}
+                  {inv.status === 'recorded' && debt && onDebts && <button type="button" className="prod-action" data-see-debt={inv.id} onClick={onDebts}>🤝 {t('Voir / régler la dette')}</button>}
                   {inv.status === 'recorded' && <button type="button" className="prod-action" data-cancel={inv.id} onClick={() => { setError(''); setCancelling(inv.id); }}>🚫 {t('Annuler')}</button>}
                 </div>
                 {cancelling === inv.id && (

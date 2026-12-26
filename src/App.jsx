@@ -171,6 +171,7 @@ function Shell({
   const { month, accountId } = useView();
   const { getAccount } = useAccounts();
   const { spaces, currentSpace, canWrite, isOwner, business, inActivity, entitled, showBusinessSwitch, setBusinessMode, can } = useSpace();
+  const [attachDebt, setAttachDebt] = useState(null); // dette à relier à une facture reçue
   const scope = business ? (inActivity ? 'activity' : 'group') : 'normal';
   const groupView = scope === 'group';
   const current = getMenuItem(activeTab, scope);
@@ -295,7 +296,7 @@ function Shell({
         {activeTab === 'g-incomes' && groupView && <section className="tab-panel"><GroupLists kind="incomes" /></section>}
         {activeTab === 'g-expenses' && groupView && <section className="tab-panel"><GroupLists kind="expenses" /></section>}
         {activeTab === 'g-accounts' && groupView && <section className="tab-panel"><GroupLists kind="accounts" /></section>}
-        {activeTab === 'patron' && inActivity && <section className="tab-panel"><PatronDashboard shops={[currentSpace]} defaultPeriod="today" title={t("Tableau de bord de l'activité")} /></section>}
+        {activeTab === 'patron' && inActivity && <section className="tab-panel"><PatronDashboard onDebts={() => setActiveTab('debts')} shops={[currentSpace]} defaultPeriod="today" title={t("Tableau de bord de l'activité")} /></section>}
 
         {activeTab === 'live' && inActivity && <section className="tab-panel"><LiveSalesPage /></section>}
 
@@ -308,7 +309,7 @@ function Shell({
         {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
         {activeTab === 'customers' && inActivity && <section className="tab-panel"><CustomersPage onDebts={() => setActiveTab('debts')} /></section>}
-        {activeTab === 'invoices' && inActivity && isOwner && <section className="tab-panel"><InvoicesPage /></section>}
+        {activeTab === 'invoices' && inActivity && isOwner && <section className="tab-panel"><InvoicesPage attachDebt={attachDebt} onAttachDone={() => setAttachDebt(null)} onDebts={() => setActiveTab('debts')} /></section>}
         {activeTab === 'cash' && inActivity && <section className="tab-panel"><CashDayPage /></section>}
 
         {activeTab === 'accounts' && (
@@ -329,7 +330,7 @@ function Shell({
         {activeTab === 'security' && can('security') && <section className="tab-panel"><SecurityPage /></section>}
         {activeTab === 'goals' && <section className="tab-panel"><GoalsPage /></section>}
         {activeTab === 'recurring' && <section className="tab-panel"><RecurringPage /></section>}
-        {activeTab === 'debts' && <section className="tab-panel"><DebtsPage /></section>}
+        {activeTab === 'debts' && <section className="tab-panel"><DebtsPage onAttachInvoice={isOwner && inActivity ? (d) => { setAttachDebt(d); setActiveTab('invoices'); } : undefined} /></section>}
         {activeTab === 'categories' && <section className="tab-panel"><CategoriesPage /></section>}
       </main>
       </div>

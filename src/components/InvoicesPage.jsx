@@ -6,8 +6,8 @@ import SupplierInvoicePanel from './SupplierInvoicePanel';
 import { t } from '../i18n';
 
 /** Factures simples (mode entreprise, propriétaire). TVA facultative, numérotation automatique. */
-function InvoicesPage() {
-  const [view, setView] = useState('list');
+function InvoicesPage({ attachDebt = null, onAttachDone, onDebts }) {
+  const [view, setView] = useState(attachDebt ? 'received' : 'list');
   return (
     <div className="expense-form">
       <h2>📄 {t('Factures')}</h2>
@@ -17,7 +17,7 @@ function InvoicesPage() {
         ))}
       </div>
       {view === 'list' && <InvoiceListPanel />}
-      {view === 'received' && <SupplierInvoicePanel />}
+      {view === 'received' && <SupplierInvoicePanel startWithDebt={attachDebt} onDone={onAttachDone} onDebts={onDebts} />}
       {view === 'vat' && <VatPanel />}
       {view === 'settings' && <InvoiceSettingsPanel />}
     </div>
