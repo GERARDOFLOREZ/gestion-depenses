@@ -3,7 +3,7 @@ import re, glob
 s = open('src/i18n/translations.js').read()
 q = lambda x: x.replace('\\', '\\\\').replace('"', '\\"')
 miss = set()
-files = glob.glob('src/components/Invoice*.jsx') + ['src/utils/excelExport.js', 'src/components/ExcelExportPage.jsx', 'src/components/ExpenseForm.jsx', 'src/components/ExpenseItem.jsx', 'src/components/VatPanel.jsx']
+files = glob.glob('src/components/Invoice*.jsx') + ['src/utils/excelExport.js', 'src/components/ExcelExportPage.jsx', 'src/components/ExpenseForm.jsx', 'src/components/ExpenseItem.jsx', 'src/components/VatPanel.jsx', 'src/components/SupplierInvoiceEditor.jsx', 'src/components/SupplierInvoicePanel.jsx', 'src/utils/supplierErrors.js']
 import os
 for f in [x for x in files if os.path.exists(x)]:
     for m in re.finditer(r"\bt\((?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")", open(f).read()):
