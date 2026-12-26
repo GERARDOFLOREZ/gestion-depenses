@@ -8,7 +8,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v)
  * (les devises ne sont jamais additionnées entre elles).
  * include = { expenses, incomes, payrolls, debts, transfers } (booléens)
  */
-export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], invoices = [], vat = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
+export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], invoices = [], supplierInvoices = [], vat = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
   const acc = (id) => accounts.find((a) => a.id === id);
   const accName = (id) => acc(id)?.name ?? '';
   const accCur = (r) => r.credit_currency || acc(r.account_id)?.currency || '';
@@ -55,6 +55,17 @@ export function buildExportSheets({ include, expenses = [], incomes = [], payrol
         { header: t('Total HT'), width: 14 }, { header: t('TVA'), width: 12 }, { header: t('Total TTC'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 12 }, { header: t('Date de paiement'), type: 'date', width: 14 },
       ],
       rows: invoices.map((v) => [v.kind === 'credit_note' ? t('Avoir') : t('Facture'), v.number ?? '', invoices.find((o) => o.id === v.original_invoice_id)?.number ?? '', v.issue_date, v.due_date, v.customer_name, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, stl[v.status] ?? v.status, v.paid_on]),
+    });
+  }
+  if (include.supplierInvoices) {
+    const sts = { recorded: t('Enregistrée'), cancelled: t('Annulée') };
+    sheets.push({
+      name: t('Factures reçues'),
+      columns: [
+        { header: t('N° fournisseur'), width: 16 }, { header: t('Fournisseur'), width: 24 }, { header: t('Date'), type: 'date', width: 12 }, { header: t('Échéance'), type: 'date', width: 12 },
+        { header: t('Total HT'), width: 12 }, { header: t('TVA'), width: 12 }, { header: t('Total TTC'), width: 12 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 14 }, { header: t('Justificatif'), width: 12 },
+      ],
+      rows: supplierInvoices.map((v) => [v.number ?? '', v.supplier_name ?? '', v.invoice_date, v.due_date, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, sts[v.status] ?? v.status, v.receipt_path ? t('Oui') : t('Non')]),
     });
   }
   if (include.vat) {
