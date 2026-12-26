@@ -72,7 +72,8 @@ Modèle : une facture reçue = une dépense (montant TTC, TVA déductible rensei
 
 ## Étape 6 — Envoi des factures (découpage) — branche `feature/envoi-factures`
 Décision de Gérard : WhatsApp / e-mail / autre application, au choix de l'utilisateur. Sur téléphone : le PDF est joint via la feuille de partage du système (Web Share API avec fichier). Sur PC : on télécharge le PDF puis on ouvre le message (WhatsApp Web / client mail) avec le texte prêt. Aucune modification de base de données (le client a déjà un téléphone ; l'e-mail se saisit à l'envoi).
-- [ ] F1 Utilitaire `src/utils/invoiceShare.js` : texte du message (facture / avoir, n°, montant, reste à payer), nettoyage du téléphone (+212…), liens wa.me et mailto, détection du partage de fichier ; tests unitaires
+- [x] F1 Utilitaire `src/utils/invoiceShare.js` : texte du message (facture / avoir, n°, montant, reste à payer), nettoyage du téléphone (+212…), liens wa.me et mailto, détection du partage de fichier ; tests unitaires
 - [ ] F2 Bouton « 📤 Envoyer » sur chaque facture émise / payée / avoir : choix WhatsApp / E-mail / Autre application ; téléphone du client prérempli (fiche client) ; fallback PC (téléchargement + lien) ; traductions
 - [ ] F3 Test Playwright (feuille de partage simulée, liens wa.me / mailto, fallback PC), régression, lint, i18n
 - [ ] F4 Préversion + captures, attendre « publie »
+- 2026-12-26 : F1 faite (invoiceShare.js + share.test.mjs OK). Prochaine : F2 bouton Envoyer.
