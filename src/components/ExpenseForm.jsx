@@ -410,6 +410,11 @@ function ExpenseForm({ editingExpense, onFinishEdit }) {
             {dropReceipt && !file && <p className="hint">{t('Le justificatif sera retiré à l’enregistrement.')}</p>}
             <input key={fileKey} id="expense-receipt" type="file" accept="image/*,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            {vatCfg.enabled && !form.isRange && !file && !(isEditing && editingExpense.receipt_path && !dropReceipt) && (
+              <p className="hint" id="exp-no-invoice-warning">
+                ⚠️ {t("Sans facture ou justificatif, la TVA de cette dépense n'est pas déductible. Ajoute la photo de la facture, ou enregistre-la dans Factures > Factures reçues. (Information : tu peux quand même enregistrer.)")}
+              </p>
+            )}
           </div>
         </>
       )}

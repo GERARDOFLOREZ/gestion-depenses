@@ -1,5 +1,6 @@
 import { allocate, nextDue, planGap, evenPlan } from '../utils/installments';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
 import { useExtras } from '../hooks/useExtras';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCurrency } from '../hooks/useCurrency';
@@ -8,6 +9,7 @@ import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import DbNotice from './DbNotice';
 import { useSpace } from '../hooks/useSpace';
 import { isFrozen } from '../utils/protection';
+import { openReceipt } from '../utils/receipts';
 import { t } from '../i18n';
 
 function PlanEditor({ debt, lines, currency, onSave, onClose }) {
@@ -48,7 +50,7 @@ function PlanEditor({ debt, lines, currency, onSave, onClose }) {
   );
 }
 
-function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemovePlan, onPay, onUndo, onCancelPayment, onDelete }) {
+function DebtCard({ debt, invoice, onAttachInvoice, accounts, balances, payments, plan, onSavePlan, onRemovePlan, onPay, onUndo, onCancelPayment, onDelete }) {
   const { business } = useSpace();
   const [value, setValue] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -91,6 +93,20 @@ function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemo
         </div>
         <button type="button" className="expense-delete-btn" onClick={() => window.confirm(t('Supprimer cette dette ? Ses règlements seront aussi annulés sur vos comptes.')) && onDelete(debt.id)} aria-label={t('Supprimer')}>🗑️</button>
       </div>
+      {invoice && (
+        <details className="hint" data-debt-invoice={invoice.id}>
+          <summary>📥 {t('Facture reçue')} {invoice.number} · {formatAmount(invoice.total_ttc, currency)}{Number(invoice.total_vat) > 0 ? ` (${t('dont TVA')} ${formatAmount(invoice.total_vat, currency)})` : ''}</summary>
+          <ul>
+            {(invoice.lines || []).map((l, i) => (
+              <li key={i}>{l.desc} — {l.qty} × {formatAmount(l.price, currency)}{l.unit ? ` / ${l.unit}` : ''}{Number(l.vat) > 0 ? ` · ${t('TVA')} ${l.vat} %` : ''}</li>
+            ))}
+          </ul>
+          {invoice.receipt_path && <button type="button" className="prod-action" onClick={() => openReceipt(invoice.receipt_path)}>📎 {t('Voir la facture')}</button>}
+        </details>
+      )}
+      {!invoice && mine && business && onAttachInvoice && !settled && (
+        <button type="button" className="prod-action" data-attach={debt.id} onClick={() => onAttachInvoice(debt)}>📎 {t('Rattacher une facture')}</button>
+      )}
       <div className="progress-track">
         <div className={`progress-fill ${settled ? 'done' : ''}`} style={{ width: `${Math.min(100, (paid / amount) * 100)}%` }} />
       </div>
@@ -162,8 +178,21 @@ function DebtCard({ debt, accounts, balances, payments, plan, onSavePlan, onRemo
   );
 }
 
-function DebtsPage() {
-  const { business } = useSpace();
+function DebtsPage({ onAttachInvoice }) {
+  const { business, spaceId, isOwner } = useSpace();
+  const [invoices, setInvoices] = useState([]);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      if (!business || !isOwner || !spaceId) { if (!off) setInvoices([]); return; }
+      const { data } = await supabase.from('supplier_invoices').select('id, debt_id, number, total_ttc, total_vat, lines, receipt_path').eq('space_id', spaceId).eq('status', 'recorded').not('debt_id', 'is', null);
+      if (!off) setInvoices(data ?? []);
+    })();
+    return () => { off = true; };
+  }, [business, isOwner, spaceId]);
+  const invoiceOf = (d) => invoices.find((x) => x.debt_id === d.id);
+  const hasInvoice = (id) => invoices.some((x) => x.debt_id === id);
+  const blockedNotice = () => window.alert(t("Cette dette est liée à une facture reçue : annule d'abord la facture (Factures > Factures reçues)."));
   const L = {
     owed: business ? t('À encaisser (clients)') : t('On me doit'),
     owe: business ? t('À payer (fournisseurs)') : t('Je dois'),
@@ -308,7 +337,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owed}</h2>
           <ul className="expense-list">
-            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={debts.remove} />))}
+            {owedToMe.map((d) => (<DebtCard key={d.id} debt={d} invoice={invoiceOf(d)} onAttachInvoice={onAttachInvoice} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={(id) => (hasInvoice(id) ? blockedNotice() : debts.remove(id))} />))}
           </ul>
         </>
       )}
@@ -316,7 +345,7 @@ function DebtsPage() {
         <>
           <h2 className="section-title">{L.owe}</h2>
           <ul className="expense-list">
-            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={debts.remove} />))}
+            {iOwe.map((d) => (<DebtCard key={d.id} debt={d} invoice={invoiceOf(d)} onAttachInvoice={onAttachInvoice} accounts={accounts} balances={balances} payments={debtPayments.rows.filter((p) => p.debt_id === d.id)} plan={installments.rows.filter((i) => i.debt_id === d.id)} onSavePlan={handleSavePlan} onRemovePlan={handleRemovePlan} onPay={handlePay} onUndo={handleUndo} onCancelPayment={handleCancelPayment} onDelete={(id) => (hasInvoice(id) ? blockedNotice() : debts.remove(id))} />))}
           </ul>
         </>
       )}

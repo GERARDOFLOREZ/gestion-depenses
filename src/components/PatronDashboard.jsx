@@ -16,7 +16,7 @@ const PERIODS = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['month', 'Ce mois
  * Tableau de bord du patron : bénéfice, produits les plus vendus, jours forts, fournisseurs,
  * comparaison des commerces et alertes. Toujours par devise (jamais de mélange).
  */
-function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
+function PatronDashboard({ shops, defaultPeriod = '7d', title, onDebts }) {
   const { locale } = useLanguage();
   const [period, setPeriod] = useState(defaultPeriod);
   const [currency, setCurrency] = useState(null);
@@ -183,6 +183,7 @@ function PatronDashboard({ shops, defaultPeriod = '7d', title }) {
                     {d.direction === 'owed_to_me'
                       ? t('{name} : {amount} à encaisser, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })
                       : t('{name} : {amount} à payer, échéance dépassée ({date})', { name: d.person, amount: money(d.left), date: formatDate(d.due_date) })}
+                    {onDebts && <> <button type="button" className="alert-link" data-late-debt={d.id} onClick={onDebts}>{t('Voir la dette →')}</button></>}
                   </li>
                 ))}
                 {stats.alerts.map((a, i) => (

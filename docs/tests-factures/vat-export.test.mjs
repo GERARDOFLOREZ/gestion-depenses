@@ -12,4 +12,8 @@ ok(s.name === 'TVA à reverser', 'nom feuille résumé : ' + s.name);
 ok(JSON.stringify(s.rows[0]) === JSON.stringify(['MAD', 60, 0, 20, 40, 'TVA à reverser']), 'ligne résumé : ' + JSON.stringify(s.rows[0]));
 ok(sheets[1].rows.length === 2 && sheets[1].rows[0].length === sheets[1].columns.length, 'détail : 2 lignes, colonnes alignées');
 ok(buildExportSheets({ include: { expenses: true }, expenses, accounts, getExpenseCategory: () => ({ label: 'x' }) }).length === 1, 'sans TVA cochée : pas de feuille TVA');
+const si = buildExportSheets({ include: { supplierInvoices: true }, supplierInvoices: [{ number: 'FA-1', supplier_name: 'Moulin', invoice_date: '2026-12-05', due_date: null, total_ht: 200, total_vat: 40, total_ttc: 240, currency: 'MAD', status: 'recorded', receipt_path: 'x/y.png' }], accounts });
+ok(si.length === 1 && si[0].name === 'Factures reçues', 'feuille Factures reçues');
+ok(JSON.stringify(si[0].rows[0]) === JSON.stringify(['FA-1', 'Moulin', '2026-12-05', null, 200, 40, 240, 'MAD', 'Enregistrée', 'Oui']), 'ligne : ' + JSON.stringify(si[0].rows[0]));
+ok(si[0].rows[0].length === si[0].columns.length, 'colonnes alignées');
 console.log(bad ? 'ECHEC' : 'OK export TVA'); process.exit(bad ? 1 : 0);
