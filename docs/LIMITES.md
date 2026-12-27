@@ -8,7 +8,7 @@ Légende : 🟢 choix volontaire · 🟡 limite actuelle qu'on peut lever · �
 - Personnes invitées par espace partagé : Gratuit 0 · Plus 4 · Entreprise 50
 - Photos de reçus par mois : Gratuit 0 · Plus 30 · Entreprise illimité
 - Fonctions réservées : Plus = espaces partagés, virement entre espaces, exports Excel/PDF, photo du reçu, double authentification, corbeille (30 jours) ; Entreprise = historique des modifications, mode entreprise (caisse, ventes, clients, fournisseurs, réserves, factures, salaires…)
-- ⏳ Lecture IA des factures : limite mensuelle par abonnement (à fixer, dépend du coût du service d'IA)
+- Lecture IA des factures : 50 lectures par mois en mode entreprise (valeur de départ choisie par Claude, à ajuster selon le coût réel ; se change dans la fonction `private.ai_read_limit`)
 - ⏳ Abonnement expiré → lecture seule + essai gratuit 15 jours (docs/SPEC-ESSAI-GRATUIT.md)
 - Drapeaux à passer à true au lancement : BUSINESS_TEASER_PUBLIC, MFA_ENFORCED, PLAN_LIMITS_ENFORCED, TRIAL_ENABLED
 
@@ -28,7 +28,7 @@ Légende : 🟢 choix volontaire · 🟡 limite actuelle qu'on peut lever · �
 - 🟡 Une facture reçue n'est pas modifiable : annuler puis ressaisir
 - 🟡 Annulation refusée si la dette liée a déjà des paiements
 - 🟡 Une dette ne peut être liée qu'à une seule facture ; une dette liée à une facture ne peut pas être supprimée
-- ⏳ Lecture IA de la photo (écran de vérification obligatoire)
+- ✅ Lecture IA de la photo : publiée le 27 déc (vérification obligatoire ; 50 lectures par mois en mode entreprise ; l'IA peut se tromper ; photo nette demandée ; 5 Mo maximum ; ne marche pas sans clé, voir section 9)
 
 ## 4. TVA
 - 🔴 « TVA à reverser » = collectée − rendue − déductible ; à faire valider par un comptable
@@ -52,3 +52,14 @@ Taux de réserve légale · durées légales de conservation · taux CNSS / AMO 
 
 ## 8. À faire par Gérard dans Supabase
 Authentification → longueur minimale du mot de passe à 8 ; vérification des mots de passe compromis = forfait Pro.
+
+## 9. À FAIRE PAR GÉRARD (liste à cocher)
+- [ ] **Activer la lecture IA** : créer une clé chez le service d'IA (compte développeur payant, facturation à l'usage, différent de l'abonnement Claude) puis la saisir dans Supabase → projet Gestion - Dépenses → Edge Functions → Secrets → nom `ANTHROPIC_API_KEY`. Sans elle, l'appli affiche « La lecture IA n'est pas encore activée ».
+- [ ] **Regarder le prix du service d'IA**, puis décider de la limite mensuelle par abonnement (aujourd'hui 50 en mode entreprise).
+- [ ] **Tester la lecture IA** avec 2 ou 3 vraies factures (photo nette, bien cadrée, bien éclairée) et dire à Claude ce qui est mal lu.
+- [ ] **Tester l'envoi des factures sur ton téléphone** (WhatsApp, e-mail, autre application).
+- [ ] Supabase → Authentication → longueur minimale du mot de passe : 8 ; la vérification des mots de passe compromis demande le forfait Pro.
+- [ ] **Rendez-vous avec un comptable** (Maroc d'abord) : taux de TVA, mentions obligatoires des factures, réserve légale, CNSS / AMO / IR, durées de conservation (#38). Claude prépare la liste de questions.
+- [ ] **Faire relire les traductions** par des personnes natives, surtout l'arabe.
+- [ ] Ajouter le message d'envoi, le texte de la politique de confidentialité sur l'IA et les conditions : faire relire par un juriste ou un comptable avant le lancement public.
+- [ ] Au lancement : passer à true BUSINESS_TEASER_PUBLIC, MFA_ENFORCED, PLAN_LIMITS_ENFORCED, TRIAL_ENABLED (Claude le fait, sur ton « publie »).
