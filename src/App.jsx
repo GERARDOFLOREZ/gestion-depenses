@@ -48,6 +48,7 @@ import InvoicesPage from './components/InvoicesPage';
 import { takePendingTab } from './utils/pendingTab';
 import HistoryPage from './components/HistoryPage';
 import SuppliersPage from './components/SuppliersPage';
+import StockPage from './components/StockPage';
 import EmployeesPage from './components/EmployeesPage';
 import GroupHome from './components/GroupHome';
 import GroupLists from './components/GroupLists';
@@ -309,6 +310,7 @@ function Shell({
         {activeTab === 'history' && inActivity && <section className="tab-panel"><HistoryPage /></section>}
 
         {activeTab === 'customers' && inActivity && <section className="tab-panel"><CustomersPage onDebts={() => setActiveTab('debts')} /></section>}
+        {activeTab === 'stock' && inActivity && isOwner && <section className="tab-panel"><StockPage /></section>}
         {activeTab === 'invoices' && inActivity && isOwner && <section className="tab-panel"><InvoicesPage attachDebt={attachDebt} onAttachDone={() => setAttachDebt(null)} onDebts={() => setActiveTab('debts')} /></section>}
         {activeTab === 'cash' && inActivity && <section className="tab-panel"><CashDayPage /></section>}
 

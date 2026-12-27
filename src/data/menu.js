@@ -68,6 +68,7 @@ export const BUSINESS_ACTIVITY_MENU = [
     title: 'Achats',
     items: [
       { id: 'suppliers', icon: '🏭', label: 'Fournisseurs' },
+      { id: 'stock', icon: '📦', label: 'Stock', owner: true },
       { id: 'employees', icon: '👥', label: 'Employés et salaires', owner: true },
       { id: 'expenses', icon: '💸', label: 'Dépenses' },
       { id: 'recurring', icon: '🔁', label: 'Récurrents' },
