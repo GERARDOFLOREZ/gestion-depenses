@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import { useAccounts } from '../hooks/useAccounts';
@@ -11,6 +11,7 @@ import { uploadReceipt } from '../utils/receipts';
 import { formatAmount, getTodayISO } from '../utils/formatters';
 import { t } from '../i18n';
 import { SUPPLIER_ERRORS, supplierMsg } from '../utils/supplierErrors';
+import { readInvoiceFile, aiToForm, totalsGaps, AI_ERRORS } from '../utils/invoiceAi';
 
 const MODES = { paid: 'Déjà payée', credit: 'À payer plus tard (crée la dette)', link: 'Relier une dette existante' };
 
@@ -45,6 +46,22 @@ function SupplierInvoiceEditor({ linkDebt, onClose }) {
   const [lines, setLines] = useState([newLine(1)]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Lecture IA : le résultat préremplit le formulaire ; la personne doit cocher « J'ai vérifié » avant d'enregistrer.
+  const [aiQuota, setAiQuota] = useState(null); // { used, limit }
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiRead, setAiRead] = useState(null); // totaux imprimés sur la facture (lus par l'IA)
+  const [aiNote, setAiNote] = useState('');
+  const [verified, setVerified] = useState(false);
+
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const { data } = await supabase.rpc('ai_reads_status', { p_space: spaceId });
+      if (!off && data) setAiQuota(data);
+    })();
+    return () => { off = true; };
+  }, [spaceId]);
 
   // taux vide = taux par défaut des réglages (chargés après l'ouverture de l'écran)
   const rateOf = (l) => (l.vat === '' ? String(vat.rate || 0) : l.vat);
@@ -56,9 +73,30 @@ function SupplierInvoiceEditor({ linkDebt, onClose }) {
   const addLine = () => setLines((ls) => [...ls, newLine(Math.max(0, ...ls.map((l) => l.id)) + 1)]);
   const delLine = (id) => setLines((ls) => (ls.length > 1 ? ls.filter((l) => l.id !== id) : ls));
 
+  const pickAi = async (e) => {
+    const picked = e.target.files?.[0];
+    e.target.value = '';
+    if (!picked) return;
+    setAiError(''); setAiNote(''); setAiBusy(true);
+    const r = await readInvoiceFile(spaceId, picked);
+    setAiBusy(false);
+    if (r.error) return setAiError(t(AI_ERRORS[r.error]));
+    const f = aiToForm(r.data, { suppliers: suppliers.rows, currencies, vatOn, newId: NEW_PERSON });
+    setSupplierId(f.supplierId); setNewName(f.newName); setNumber(f.number);
+    if (f.date) setDate(f.date);
+    setDue(f.due);
+    if (f.currency) setCurrency(f.currency);
+    setLines(f.lines.length ? f.lines : [newLine(1)]);
+    setFile(r.file); setAiRead(f.read); setVerified(false); setAiQuota({ used: r.used, limit: r.limit });
+    setAiNote(f.currencyUnknown ? `${t("Devise lue sur la facture :")} ${f.currencyUnknown} — ${t("aucun compte dans cette devise, choisis la devise toi-même.")}` : '');
+  };
+
+  const gaps = totalsGaps(aiRead, totals, vatOn);
+
   const save = async (e) => {
     e.preventDefault();
     setError('');
+    if (aiRead && !verified) return setError(t("Coche « J'ai vérifié » : l'IA peut se tromper, tu dois relire chaque champ."));
     if (!number.trim()) return setError(t(SUPPLIER_ERRORS.number_required));
     if (!currency) return setError(t('Choisis la devise.'));
     const clean = [];
@@ -94,6 +132,22 @@ function SupplierInvoiceEditor({ linkDebt, onClose }) {
   return (
     <form className="supplier-card expense-form" onSubmit={save}>
       <h3>{t('Nouvelle facture reçue')}</h3>
+      <div className="supplier-card expense-form" data-ai-box>
+        <label htmlFor="sinv-ai-file">🤖 {t("Lire la facture avec l'IA (photo ou PDF)")}</label>
+        <input id="sinv-ai-file" type="file" accept="image/*,application/pdf" disabled={aiBusy} onChange={pickAi} />
+        <p className="hint">{t("Remplit le formulaire à ta place ; tu vérifies et corriges avant d'enregistrer. La photo est envoyée à un service d'IA pour être lue.")}</p>
+        {aiQuota && <p className="hint" data-ai-quota>{t('Lectures IA ce mois-ci')} : {aiQuota.used} / {aiQuota.limit}</p>}
+        {aiBusy && <p className="hint" data-ai-busy>⏳ {t('Lecture en cours…')}</p>}
+        {aiError && <p className="form-error" data-ai-error>{aiError}</p>}
+      </div>
+      {aiRead && (
+        <div className="form-info" data-ai-banner>
+          <strong>🤖 {t("Lu par l'IA : vérifie chaque champ (fournisseur, numéro, dates, lignes, montants).")}</strong>
+          {aiNote && <div>{aiNote}</div>}
+          {gaps.map((g) => <div key={g.key} data-ai-gap={g.key}>⚠️ {g.key === 'ttc' ? t('Total TTC') : t('TVA')} : {t('la facture indique')} {formatAmount(g.read, { code: currency })}, {t('le formulaire calcule')} {formatAmount(g.calc, { code: currency })}.</div>)}
+          <label className="hint"><input id="sinv-ai-verified" type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} /> {t("J'ai vérifié les informations avec la facture")}</label>
+        </div>
+      )}
       <div className="form-group">
         <label htmlFor="sinv-supplier">{t('Fournisseur')}</label>
         <select id="sinv-supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
