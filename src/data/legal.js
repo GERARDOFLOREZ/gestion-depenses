@@ -2,7 +2,7 @@
 // Rédigés tels quels dans chaque langue (pas de clé de traduction : ce sont de longs textes).
 // Ils décrivent uniquement ce que fait réellement l'appli. Ce n'est pas un avis juridique.
 export const CONTACT_EMAIL = 'gerardnoudo@gmail.com';
-export const LEGAL_UPDATED = { fr: '27 novembre 2026', en: 'November 27, 2026', es: '27 de noviembre de 2026', ar: '27 نوفمبر 2026' };
+export const LEGAL_UPDATED = { fr: '27 décembre 2026', en: 'December 27, 2026', es: '27 de diciembre de 2026', ar: '27 ديسمبر 2026' };
 
 const E = CONTACT_EMAIL;
 
@@ -25,6 +25,7 @@ export const LEGAL = {
         ['Durée de conservation', ['Vos données sont conservées tant que votre compte existe. Sur demande, nous supprimons votre compte et les données associées.']],
         ['Vos droits', [`Vous pouvez demander l’accès à vos données, leur correction ou leur suppression en écrivant à ${E}. Nous nous efforçons de respecter la loi marocaine n° 09-08 sur la protection des données personnelles.`]],
         ['Sécurité', ['La connexion à l’appli est chiffrée (HTTPS) et l’accès aux données est restreint. Aucun système n’est sûr à 100 % : choisissez un mot de passe unique et ne le partagez pas.']],
+        ['Lecture de factures par IA (facultative, mode entreprise)', ['Si vous utilisez « Lire la facture avec l’IA », la photo ou le PDF choisi est envoyé à un service d’intelligence artificielle uniquement pour en extraire les informations. Rien n’est enregistré sans que vous ayez vérifié et validé les champs. L’IA peut se tromper : vous restez responsable des informations enregistrées. Sans cette action, aucune image n’est envoyée à ce service.']],
         ['Changements', ['Cette politique peut évoluer. La date de dernière mise à jour figure en haut de la page.']],
       ],
     },
@@ -45,6 +46,7 @@ export const LEGAL = {
         ['How long we keep it', ['Your data is kept as long as your account exists. On request, we delete your account and the related data.']],
         ['Your rights', [`You can ask to access, correct or delete your data by writing to ${E}. We strive to comply with Moroccan law no. 09-08 on personal data protection.`]],
         ['Security', ['The connection to the app is encrypted (HTTPS) and access to data is restricted. No system is 100% secure: choose a unique password and do not share it.']],
+        ['Invoice reading by AI (optional, business mode)', ['If you use “Read the invoice with AI”, the photo or PDF you choose is sent to an artificial intelligence service solely to extract its information. Nothing is saved until you have checked and confirmed the fields. The AI can make mistakes: you remain responsible for the information you save. Without this action, no image is sent to that service.']],
         ['Changes', ['This policy may change. The date of the last update is shown at the top of the page.']],
       ],
     },
@@ -65,6 +67,7 @@ export const LEGAL = {
         ['Cuánto tiempo se conservan', ['Tus datos se conservan mientras exista tu cuenta. Si lo pides, eliminamos tu cuenta y los datos asociados.']],
         ['Tus derechos', [`Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a ${E}. Nos esforzamos por respetar la ley marroquí n.º 09-08 sobre protección de datos personales.`]],
         ['Seguridad', ['La conexión con la app está cifrada (HTTPS) y el acceso a los datos es restringido. Ningún sistema es 100 % seguro: elige una contraseña única y no la compartas.']],
+        ['Lectura de facturas con IA (opcional, modo empresa)', ['Si usas «Leer la factura con IA», la foto o el PDF elegido se envía a un servicio de inteligencia artificial únicamente para extraer su información. No se guarda nada hasta que hayas revisado y confirmado los campos. La IA puede equivocarse: sigues siendo responsable de la información que guardes. Sin esta acción, no se envía ninguna imagen a ese servicio.']],
         ['Cambios', ['Esta política puede cambiar. La fecha de la última actualización aparece al principio de la página.']],
       ],
     },
@@ -85,6 +88,7 @@ export const LEGAL = {
         ['مدة الاحتفاظ', ['نحتفظ ببياناتك ما دام حسابك قائماً. وبناءً على طلبك نحذف حسابك والبيانات المرتبطة به.']],
         ['حقوقك', [`يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها بمراسلتنا على ${E}. نسعى إلى احترام القانون المغربي رقم 09-08 المتعلق بحماية المعطيات الشخصية.`]],
         ['الأمان', ['الاتصال بالتطبيق مشفّر (HTTPS) والوصول إلى البيانات مقيَّد. لا يوجد نظام آمن بنسبة 100٪: اختر كلمة مرور فريدة ولا تشاركها.']],
+        ['قراءة الفواتير بالذكاء الاصطناعي (اختيارية، وضع المقاولة)', ['إذا استخدمت «قراءة الفاتورة بالذكاء الاصطناعي»، تُرسل الصورة أو ملف PDF الذي اخترته إلى خدمة ذكاء اصطناعي لاستخراج معلوماتها فقط. لا يُحفظ شيء قبل أن تتحقق من الحقول وتؤكدها. قد يخطئ الذكاء الاصطناعي: تبقى مسؤولاً عن المعلومات التي تحفظها. من دون هذا الإجراء لا تُرسل أي صورة إلى تلك الخدمة.']],
         ['التغييرات', ['قد تتغير هذه السياسة. يظهر تاريخ آخر تحديث في أعلى الصفحة.']],
       ],
     },
