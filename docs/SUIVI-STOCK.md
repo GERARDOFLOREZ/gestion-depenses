@@ -5,7 +5,7 @@ Modèle : `stock_items` (nom, type matière/produit fini/marchandise, unité, qu
 - [x] H1 SQL v46 : tables + fonctions (entrée/achat avec coût moyen, ajustement, perte, production) + dry-run + rollback
 - [x] H2 Page Stock : liste, ajout d'article, entrée d'achat, ajustement/inventaire, alerte stock bas
 - [x] H3 Pertes : saisie (quantité, motif), valeur, % des ventes, seuil d'alerte réglable, ligne « Coût des pertes »
-- [ ] H4 Fiches recettes : lignes, coût par portion, marge %, prix conseillé
+- [x] H4 Fiches recettes : lignes, coût par portion, marge %, prix conseillé
 - [ ] H5 Sortie automatique à chaque vente (produit lié ; par recette si besoin) + production en lots
 - [ ] H6 Valeur du stock, rapport pertes, export Excel
 - [ ] H7 Tests, régression, advisors, préversion + captures
@@ -14,3 +14,4 @@ Modèle : `stock_items` (nom, type matière/produit fini/marchandise, unité, qu
 - 2026-12-27 : H2 code écrit (page Stock : liste, ajout d'article, entrée d'achat, inventaire, archivage, alerte stock bas, historique, valeur par devise ; menu « 📦 Stock » propriétaire). Reste : test Playwright stock.cjs + régression.
 - 2026-12-27 : H2 FAITE. Page 📦 Stock (menu Achats, propriétaire) : liste, ajout d'article (sans quantité ni coût : seules les fonctions les modifient), entrée d'achat (coût moyen), inventaire, archivage, alerte stock bas, historique, valeur par devise. Test stock.cjs TOUT PASSE ; lint 20 ; i18n 0 manquante. Prochaine : H3 pertes.
 - 2026-12-27 : H3 FAITE. SQL v47 APPLIQUÉE (stock_settings : seuil d'alerte des pertes en % des ventes du mois ; dry-run : >100 refusé, autre utilisateur refusé, user_id non modifiable). Page Stock : bouton « 📉 Perte » (quantité, motif Invendu/Périmé/Casse/Vol/Offert/Autre libre, date), synthèse « Coût des pertes ce mois-ci » par devise avec % des ventes, alerte au-dessus du seuil, seuil réglable. Indicateur séparé (aucune dépense ajoutée). Test stock.cjs TOUT PASSE ; lint 20 ; i18n 0 manquante. Bug trouvé : getRowCurrency renvoie un objet {code}. Prochaine : H4 fiches recettes.
+- 2026-12-27 : H4 FAITE. Fiche recette (bouton « 📖 Recette » sur un produit fini) : matières par lot (même devise, jamais le produit lui-même), portions par lot, produit vendu lié (prix repris de Ventes en direct), coût du lot et par portion, marge %, avertissement « vendu à perte », prix conseillé pour une marge visée. Utilitaire recipeCost.js + recipe.test.mjs OK ; stock.cjs TOUT PASSE (liste, entrées, inventaire, pertes, recettes) ; lint 20 ; i18n 0 manquante. Prochaine : H5 sortie automatique à chaque vente + production en lots.

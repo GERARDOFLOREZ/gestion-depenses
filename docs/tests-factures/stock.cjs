@@ -79,13 +79,15 @@ async function open(browser, { chosen, spaces, memberships, mobile, plan = false
       const table = url.pathname.split('/').pop();
       const single = (req.headers().accept || '').includes('vnd.pgrst.object');
       if (req.method() === 'GET') {
-        const rows = table === 'employee_leaves' ? (global.LEAVES || []) : table === 'incomes' && global.INCOMES ? global.INCOMES : table === 'stock_items' ? (global.STOCK || []) : table === 'stock_moves' ? (global.SMOVES || []) : table === 'supplier_invoices' ? (global.SINV || []) : table === 'suppliers' ? (global.SUPPLIERS || []) : table === 'invoices' ? (global.INVOICES || []) : table === 'invoice_settings' ? (global.INVSET || []) : table === 'payroll_rates' ? (global.RATES || []) : table === 'employees' ? (global.EMPL || []) : table === 'salary_advances' ? (global.ADVS || []) : table === 'payrolls' ? (global.PAYR || []) : table === 'spaces' ? spaces : table === 'space_members' ? memberships : table === 'user_plans' ? (global.PLANROW ? [global.PLANROW] : []) : table === 'accounts' ? [{ id: ACC, user_id: OWNER, space_id: chosen, name: 'Caisse', type: 'especes', currency: 'MAD', initial_balance: 1000, created_at: now }, { id: BANK, user_id: OWNER, space_id: chosen, name: 'Banque', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: BANK2, user_id: OWNER, space_id: chosen, name: 'BMCE', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: SAV, user_id: OWNER, space_id: chosen, name: 'Épargne', type: 'epargne', currency: 'MAD', initial_balance: 0, created_at: now }, { id: EUR, user_id: OWNER, space_id: chosen, name: 'Euro', type: 'courant', currency: 'EUR', initial_balance: 0, created_at: now }] : table === 'incomes' ? [{ id: 'q1', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Baguette', amount: 30, quantity: 20, product_id: 'p1', category: 'ventes', date: TODAY, created_at: now }, { id: 'q2', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Croissant', amount: 12, quantity: 3, product_id: 'p2', category: 'ventes', date: TODAY, created_at: now }, { id: 'z1', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 30, category: 'ventes', date: TODAY, created_at: now }, { id: 'z2', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 99, category: 'ventes', date: '2020-01-01', created_at: now }, { id: 'i1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Vente', amount: 100, category: 'ventes', date: TODAY, created_at: now }, { id: 'i2', user_id: OWNER, space_id: chosen, account_id: BANK, label: 'Vente', amount: 50, category: 'ventes', date: TODAY, created_at: now }] : table === 'expenses' ? [{ id: 'e1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Farine', amount: 500, category: 'alimentation', date: TODAY, status: 'done', date_mode: 'exact', protected_until: '2029-12-12', created_at: '2020-01-01T00:00:00Z' }] : table === 'debt_payments' ? (global.PAY || []) : table === 'period_closings' ? (global.CLOSED || []) : table === 'closing_events' ? (global.EVENTS || []) : table === 'cash_closings' ? [...closings, { id: 'c9', user_id: OWNER, space_id: SHOP2, account_id: EUR, date: '2026-12-01', expected: 100, counted: 120, note: '', created_at: now }] : table === 'products' ? (plan ? PRODUCTS : []) : table === 'debts' ? (global.DEBTS2 || DEBTS) : [];
+        const rows = table === 'employee_leaves' ? (global.LEAVES || []) : table === 'recipe_lines' ? (global.RLINES || []) : table === 'incomes' && global.INCOMES ? global.INCOMES : table === 'stock_items' ? (global.STOCK || []) : table === 'stock_moves' ? (global.SMOVES || []) : table === 'supplier_invoices' ? (global.SINV || []) : table === 'suppliers' ? (global.SUPPLIERS || []) : table === 'invoices' ? (global.INVOICES || []) : table === 'invoice_settings' ? (global.INVSET || []) : table === 'payroll_rates' ? (global.RATES || []) : table === 'employees' ? (global.EMPL || []) : table === 'salary_advances' ? (global.ADVS || []) : table === 'payrolls' ? (global.PAYR || []) : table === 'spaces' ? spaces : table === 'space_members' ? memberships : table === 'user_plans' ? (global.PLANROW ? [global.PLANROW] : []) : table === 'accounts' ? [{ id: ACC, user_id: OWNER, space_id: chosen, name: 'Caisse', type: 'especes', currency: 'MAD', initial_balance: 1000, created_at: now }, { id: BANK, user_id: OWNER, space_id: chosen, name: 'Banque', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: BANK2, user_id: OWNER, space_id: chosen, name: 'BMCE', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: SAV, user_id: OWNER, space_id: chosen, name: 'Épargne', type: 'epargne', currency: 'MAD', initial_balance: 0, created_at: now }, { id: EUR, user_id: OWNER, space_id: chosen, name: 'Euro', type: 'courant', currency: 'EUR', initial_balance: 0, created_at: now }] : table === 'incomes' ? [{ id: 'q1', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Baguette', amount: 30, quantity: 20, product_id: 'p1', category: 'ventes', date: TODAY, created_at: now }, { id: 'q2', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Croissant', amount: 12, quantity: 3, product_id: 'p2', category: 'ventes', date: TODAY, created_at: now }, { id: 'z1', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 30, category: 'ventes', date: TODAY, created_at: now }, { id: 'z2', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 99, category: 'ventes', date: '2020-01-01', created_at: now }, { id: 'i1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Vente', amount: 100, category: 'ventes', date: TODAY, created_at: now }, { id: 'i2', user_id: OWNER, space_id: chosen, account_id: BANK, label: 'Vente', amount: 50, category: 'ventes', date: TODAY, created_at: now }] : table === 'expenses' ? [{ id: 'e1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Farine', amount: 500, category: 'alimentation', date: TODAY, status: 'done', date_mode: 'exact', protected_until: '2029-12-12', created_at: '2020-01-01T00:00:00Z' }] : table === 'debt_payments' ? (global.PAY || []) : table === 'period_closings' ? (global.CLOSED || []) : table === 'closing_events' ? (global.EVENTS || []) : table === 'cash_closings' ? [...closings, { id: 'c9', user_id: OWNER, space_id: SHOP2, account_id: EUR, date: '2026-12-01', expected: 100, counted: 120, note: '', created_at: now }] : table === 'products' ? (plan ? PRODUCTS : []) : table === 'debts' ? (global.DEBTS2 || DEBTS) : [];
         return json(single ? rows[0] ?? null : rows);
       }
       let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
       calls.push({ table, method: req.method(), body });
       if (table === 'stock_items' && req.method() === 'POST') { if (global.DUP) return json({ message: 'dup', code: '23505' }, 409); global.STOCK = (global.STOCK || []).concat([{ id: 'n' + (global.STOCK || []).length, qty: 0, avg_cost: 0, archived: false, created_at: now, ...body }]); }
-      if (table === 'stock_items' && req.method() === 'PATCH') { global.STOCK = (global.STOCK || []).filter((x) => !body.archived); }
+      if (table === 'stock_items' && req.method() === 'PATCH') { const idm = /id=eq\.([^&]+)/.exec(req.url()); global.STOCK = (global.STOCK || []).filter((x) => !body.archived).map((x) => (idm && x.id === idm[1] ? { ...x, ...body } : x)); }
+      if (table === 'recipe_lines' && req.method() === 'POST') { global.RLINES = (global.RLINES || []).concat([{ id: 'rl' + (global.RLINES || []).length, ...body }]); }
+      if (table === 'recipe_lines' && req.method() === 'DELETE') { const idm = /id=eq\.([^&]+)/.exec(req.url()); global.RLINES = (global.RLINES || []).filter((x) => !idm || x.id !== idm[1]); }
       const out = { id: crypto.randomUUID(), ...(Array.isArray(body) ? body[0] : body) };
       return json(single ? out : [out], 201);
     }
@@ -217,6 +219,61 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   check(!(await c.page.isVisible('[data-item=h1]')), 'article archivé disparaît');
   check(c.errors.length === 0, 'aucune erreur JS ' + c.errors.join('|'));
   await c.ctx.close();
+
+  // ── Fiches recettes ──
+  global.STOCK = [{ id: 'f1', user_id: ME, space_id: SHARED, name: 'Farine', kind: 'raw', unit: 'kg', currency: 'MAD', qty: 175, avg_cost: 6, min_qty: 0, archived: false, created_at: now },
+                  { id: 's1', user_id: ME, space_id: SHARED, name: 'Sucre', kind: 'raw', unit: 'kg', currency: 'MAD', qty: 3, avg_cost: 10, min_qty: 0, archived: false, created_at: now },
+                  { id: 'e1', user_id: ME, space_id: SHARED, name: 'Euro-matière', kind: 'raw', unit: 'kg', currency: 'EUR', qty: 3, avg_cost: 1, min_qty: 0, archived: false, created_at: now },
+                  { id: 'pn1', user_id: ME, space_id: SHARED, name: 'Pain', kind: 'finished', unit: 'pièce', currency: 'MAD', qty: 0, avg_cost: 0, min_qty: 0, portions: 10, product_id: null, archived: false, created_at: now }];
+  global.RLINES = []; global.SMOVES = []; global.INCOMES = [];
+  const c2 = await open(browser, { chosen: SHARED, spaces: SP, memberships: [], plan: true });
+  await c2.page.click('.menu-btn');
+  await c2.page.click('.side-link:has-text("Stock")');
+  await c2.page.waitForSelector('[data-item=pn1]');
+  check(!(await c2.page.isVisible('[data-item=f1] [data-act=recipe]')), 'pas de bouton Recette sur une matière première');
+  await c2.page.click('[data-item=pn1] [data-act=recipe]');
+  const opts = await c2.page.$$eval('#rc-ing-pn1 option', (o) => o.map((x) => x.textContent));
+  check(opts.some((x) => x.includes('Farine')) && opts.some((x) => x.includes('Sucre')) && !opts.some((x) => x.includes('Euro-matière')) && !opts.some((x) => x.includes('Pain')), 'matières proposées : même devise, sans le produit lui-même : ' + opts.join(','));
+  await c2.page.selectOption('#rc-ing-pn1', 'f1');
+  await c2.page.fill('#rc-qty-pn1', '2');
+  await c2.page.click('[data-recipe=pn1] button:has-text("Ajouter la matière")');
+  await c2.page.waitForSelector('[data-recipe-line=f1]');
+  await c2.page.selectOption('#rc-ing-pn1', 's1');
+  await c2.page.fill('#rc-qty-pn1', '0,5');
+  await c2.page.click('[data-recipe=pn1] button:has-text("Ajouter la matière")');
+  await c2.page.waitForSelector('[data-recipe-line=s1]');
+  const ins2 = c2.calls.filter((x) => x.table === 'recipe_lines' && x.method === 'POST');
+  check(ins2.length === 2 && ins2[0].body.finished_id === 'pn1' && ins2[0].body.ingredient_id === 'f1' && ins2[0].body.qty === 2 && ins2[1].body.qty === 0.5 && ins2[0].body.user_id === ME, 'lignes de recette enregistrées ' + JSON.stringify(ins2.map((x) => x.body)));
+  // lot = 2*6 + 0,5*10 = 17 ; portion = 1,70
+  check((await c2.page.textContent('[data-rc-batch]')).includes('17,00'), 'coût du lot 17 : ' + (await c2.page.textContent('[data-rc-batch]')));
+  check((await c2.page.textContent('[data-rc-cost]')).includes('1,70'), 'coût par portion 1,70 : ' + (await c2.page.textContent('[data-rc-cost]')));
+  check((await c2.page.getAttribute('[data-rc-advice]', 'data-rc-advice')) === '4.25', 'prix conseillé 4,25 pour 60 % de marge');
+  await c2.page.fill('#rc-price-pn1', '2,5');
+  check((await c2.page.getAttribute('[data-rc-margin]', 'data-rc-margin')) === '32', 'marge 32 % à 2,50');
+  await c2.page.fill('#rc-price-pn1', '1');
+  check((await c2.page.textContent('[data-rc-margin]')).includes('vendu à perte'), 'prix 1,00 < coût : avertissement « vendu à perte »');
+  await c2.page.fill('#rc-tg-pn1', '100');
+  check(!(await c2.page.isVisible('[data-rc-advice]')), 'marge visée 100 % : pas de prix conseillé');
+  await c2.page.fill('#rc-tg-pn1', '60');
+  // portions
+  await c2.page.fill('#rc-por-pn1', '20');
+  await c2.page.press('#rc-por-pn1', 'Tab');
+  await c2.page.waitForTimeout(500);
+  const pt = c2.calls.find((x) => x.table === 'stock_items' && x.method === 'PATCH' && x.body.portions === 20);
+  check(!!pt, 'portions par lot enregistrées (20)');
+  check((await c2.page.textContent('[data-rc-cost]')).includes('0,85'), 'coût par portion 0,85 avec 20 portions : ' + (await c2.page.textContent('[data-rc-cost]')));
+  // produit lié : le prix vient de Ventes en direct (Baguette 1,50)
+  await c2.page.selectOption('#rc-prod-pn1', 'p1');
+  await c2.page.waitForTimeout(500);
+  check(!(await c2.page.isVisible('#rc-price-pn1')), 'produit lié : plus de champ prix saisi');
+  check((await c2.page.getAttribute('[data-rc-margin]', 'data-rc-margin')) === '43.3', 'marge avec le prix du produit lié (1,50 vs 0,85 = 43,3 %) : ' + (await c2.page.getAttribute('[data-rc-margin]', 'data-rc-margin')));
+  await c2.page.screenshot({ path: OUT + '/stock-recipe.png', fullPage: true });
+  // retrait d'une ligne
+  await c2.page.click('[data-recipe-line=s1] button');
+  await c2.page.waitForTimeout(500);
+  check(!(await c2.page.isVisible('[data-recipe-line=s1]')), 'ligne retirée');
+  check(c2.errors.length === 0, 'aucune erreur JS (recettes) ' + c2.errors.join('|'));
+  await c2.ctx.close();
   // non propriétaire : pas de menu Stock
   console.log(fails ? `${fails} ECHEC(S)` : 'TOUT PASSE');
   await browser.close();

@@ -4,6 +4,7 @@ import { useSpace } from '../hooks/useSpace';
 import { useAccounts } from '../hooks/useAccounts';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { stockMsg } from '../utils/stockErrors';
+import RecipePanel from './RecipePanel';
 import { t } from '../i18n';
 
 const KINDS = { raw: 'Matière première', finished: 'Produit fini', goods: 'Marchandise revendue' };
@@ -28,6 +29,8 @@ function StockPage() {
   const [v, setV] = useState({ qty: '', cost: '', date: getTodayISO(), note: '' });
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [recipeLines, setRecipeLines] = useState([]);
+  const [recipeOpen, setRecipeOpen] = useState(null);
   const [lossRows, setLossRows] = useState([]); // pertes du mois
   const [sales, setSales] = useState([]); // ventes du mois
   const [alertPct, setAlertPct] = useState(5);
@@ -38,18 +41,20 @@ function StockPage() {
   useEffect(() => {
     let off = false;
     (async () => {
-      const [it, mv, ls, sl, cfg] = await Promise.all([
+      const [it, mv, ls, sl, cfg, rl] = await Promise.all([
         supabase.from('stock_items').select('*').eq('space_id', spaceId).order('name'),
         supabase.from('stock_moves').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }).limit(300),
         supabase.from('stock_moves').select('item_id, kind, qty, unit_cost, move_date').eq('space_id', spaceId).eq('kind', 'loss').gte('move_date', monthStart).limit(2000),
         supabase.from('incomes').select('amount, account_id, credit_currency, on_credit').eq('space_id', spaceId).eq('category', 'ventes').gte('date', monthStart).limit(5000),
         supabase.from('stock_settings').select('loss_alert_pct').eq('space_id', spaceId).maybeSingle(),
+        supabase.from('recipe_lines').select('*').eq('space_id', spaceId),
       ]);
       if (off) return;
       setItems(it.data ?? []);
       setMoves(mv.data ?? []);
       setLossRows(ls.data ?? []);
       setSales(sl.data ?? []);
+      setRecipeLines(rl.data ?? []);
       const pct = cfg.data ? Number(cfg.data.loss_alert_pct) : 5;
       setAlertPct(pct); setAlertInput(String(pct));
     })();
@@ -172,6 +177,7 @@ function StockPage() {
               <button type="button" className="prod-action" data-act="in" onClick={() => openPanel(i.id, 'in')}>➕ {t('Entrée')}</button>
  <button type="button" className="prod-action" data-act="loss" onClick={() => openPanel(i.id, 'loss')}>📉 {t('Perte')}</button>
               <button type="button" className="prod-action" data-act="count" onClick={() => openPanel(i.id, 'count')}>📋 {t('Inventaire')}</button>
+ {i.kind === 'finished' && <button type="button" className="prod-action" data-act="recipe" onClick={() => setRecipeOpen(recipeOpen === i.id ? null : i.id)}>📖 {t('Recette')}</button>}
               <button type="button" className="prod-action" data-act="archive" onClick={() => archive(i)}>🗄 {t('Archiver')}</button>
             </div>
             {panel?.id === i.id && (
@@ -199,6 +205,7 @@ function StockPage() {
                 </div>
               </form>
             )}
+            {recipeOpen === i.id && <RecipePanel item={i} items={items} lines={recipeLines} spaceId={spaceId} ownerId={ownerId} onChanged={refresh} />}
             {itemMoves.length > 0 && (
               <details data-moves>
                 <summary>{t('Historique')}</summary>
