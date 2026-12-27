@@ -78,3 +78,4 @@ Décision de Gérard : WhatsApp / e-mail / autre application, au choix de l'util
 - [ ] F4 Préversion + captures, attendre « publie »
 - 2026-12-26 : F1 faite (invoiceShare.js + share.test.mjs OK). Prochaine : F2 bouton Envoyer.
 - 2026-12-27 : F2 + F3 faites. Bouton « 📤 Envoyer » (InvoiceSendPanel) sur factures/avoirs émis ou payés : WhatsApp / E-mail / Autre application ; téléphone = feuille de partage avec PDF joint ; PC = PDF téléchargé + lien wa.me / mailto avec le texte prêt ; e-mail invalide refusé. Test share.cjs + share.test.mjs ; régression complète TOUT PASSE ; lint 20 ; i18n 0 manquante. Aucune SQL. Limite : le texte du message est en français/langue de l'appli (pas de modèle personnalisable pour l'instant). Prochaine : F4 préversion, puis étape 7 (lecture IA).
+- 2026-12-27 : ÉTAPE 6 PUBLIÉE (PR #33, commit 8206333). Liste des limites : docs/LIMITES.md (branche docs/limites).
