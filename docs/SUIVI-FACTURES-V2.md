@@ -8,8 +8,33 @@ Décision de Gérard (19 déc) : on publie les factures seulement quand 1 à 4 s
 3. Facture complète (unités, remises, acompte, consignation, identité, mentions, références, rubriques libres, montant en lettres)
 4. TVA à reverser (collectée − déductible, rapport)
 5. Factures fournisseur (lignes détaillées, dette reliée, avertissement « sans facture = TVA non déductible »)
-6. Envoi WhatsApp / e-mail / autre au choix
+6. Envoi WhatsApp / e-mail / autre au choix — FAIT et PUBLIÉ (27 déc, PR #33)
 7. Lecture IA de la photo de facture (écran de vérification obligatoire, limite par abonnement, mention dans les conditions)
+
+## Feuille de route générale (ordre de construction, mise à jour le 2026-12-27)
+Rien ne se construit tant que Gérard n'a pas dit « commence » / « continue ». « publie » = mise en production.
+Déjà publié : Factures V2 étapes 1 à 6.
+À venir, dans l'ordre :
+1. Étape 7 : lecture IA de la photo d'une facture reçue (décisions à prendre d'abord : service d'IA, coût, limite mensuelle par abonnement ; écran de vérification obligatoire ; mention dans les conditions)
+2. Stock / pertes / fiches recettes
+3. Rapprochement bancaire
+4. Plusieurs sociétés
+5. Partie double + plan comptable CGNC
+6. Rappels par notification (Gérard les fait lui-même)
+7. Abonnement expiré → lecture seule + essai gratuit 15 jours (#43 ; docs/SPEC-ESSAI-GRATUIT.md)
+8. RLS stricte `mfa_ok` (#44, essai à blanc d'abord)
+9. Restauration d'une sauvegarde (#39) ; avertissement d'archivage annuel
+10. Tour guidé final + ouverture du 🔒 à tous + paiement + extensions (#45 ; drapeaux BUSINESS_TEASER_PUBLIC / MFA_ENFORCED / PLAN_LIMITS_ENFORCED / TRIAL_ENABLED à true)
+11. NOUVEAUX AJOUTS (décidés le 27 déc, volontairement EN DERNIER), dans cet ordre :
+   a. Envoi : lien sécurisé vers la facture (page à ouvrir / télécharger, sans compte, valable 30 jours) mis dans le message WhatsApp / e-mail — choix A de Gérard
+   b. Message d'envoi personnalisable (modèle avec {client} {numéro} {montant}) ; téléphone ET e-mail du client préremplis depuis sa fiche (champ e-mail à ajouter)
+   c. Montant en lettres en anglais, espagnol, arabe (selon la langue de la facture)
+   d. Avoir autorisé sur une facture partiellement payée (réduit d'abord le reste à payer, rembourse l'excédent)
+   e. Facture reçue : modification de l'en-tête (numéro, dates, note) sans toucher aux montants ; ligne « Arrondi / ajustement » pour retrouver le total du papier
+   f. Surveillance des plafonds Supabase / Vercel (alerte avant d'atteindre les limites ; passer aux forfaits payants quand les abonnements rapportent)
+   g. Mode hors connexion (d'abord lecture seule, puis saisie hors connexion avec synchronisation)
+   h. Profil pays : table de règles par pays (devise, taux de TVA, mentions obligatoires, taux sociaux, réserve légale, durées de conservation), valeurs modifiables par l'utilisateur, état « ✅ vérifié par un comptable le … » ou « ⚠️ non vérifié » ; on commence par le Maroc, validé par un comptable de Safi ; avertissement « outil d'aide, pas un conseil comptable » ; liste de questions à préparer pour le comptable
+   Traductions : relecture humaine par des personnes natives (surtout l'arabe), à organiser par Gérard.
 
 ## Étape 1 — recette HT + TVA à part
 Décision technique : à l'encaissement, DEUX lignes de revenu sur le compte (le compte reçoit bien le TTC) :

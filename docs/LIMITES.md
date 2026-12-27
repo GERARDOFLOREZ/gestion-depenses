@@ -1,4 +1,6 @@
 # Toutes les limites de l'application (à trier avec Gérard)
+Décisions du 27 déc : tout est accepté ; les solutions (lien sécurisé pour l'envoi, message personnalisable, hors connexion, surveillance des plafonds, profil pays — Maroc d'abord…) sont dans la feuille de route de docs/SUIVI-FACTURES-V2.md, en toute dernière position.
+
 Légende : 🟢 choix volontaire · 🟡 limite actuelle qu'on peut lever · 🔴 à valider / risque · ⏳ prévu dans la feuille de route
 
 ## 1. Limites par abonnement (src/data/plans.js, pas encore appliquées : PLAN_LIMITS_ENFORCED = false)
