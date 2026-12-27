@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useSpace } from '../hooks/useSpace';
 import InvoiceEditor from './InvoiceEditor';
 import InvoiceActions from './InvoiceActions';
+import InvoiceSendPanel from './InvoiceSendPanel';
 import { buildInvoicePdf } from '../utils/invoicePdf';
 import { formatAmount, formatDate } from '../utils/formatters';
 import { t } from '../i18n';
@@ -40,10 +41,11 @@ function InvoiceListPanel() {
     setTick((x) => x + 1);
   };
 
+  const pdfBytes = (inv) => buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '', originalNumber: rows.find((r) => r.id === inv.original_invoice_id)?.number, due: inv.kind !== 'credit_note' ? dueOf(inv) : undefined });
   const downloadPdf = async (inv) => {
     setError('');
     try {
-      const bytes = await buildInvoicePdf({ invoice: inv, settings, company: currentSpace?.name ?? '', originalNumber: rows.find((r) => r.id === inv.original_invoice_id)?.number, due: inv.kind !== 'credit_note' ? dueOf(inv) : undefined });
+      const bytes = await pdfBytes(inv);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = `${inv.kind === 'credit_note' ? 'Avoir' : 'Facture'} ${inv.number ?? 'brouillon'} - ${inv.customer_name}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
@@ -76,6 +78,7 @@ function InvoiceListPanel() {
           <div className="hint">{t(STATUS[inv.status] ?? inv.status)} · {inv.issue_date ? formatDate(inv.issue_date) : ''} · {formatAmount(Number(inv.total_ttc), { code: inv.currency })}</div>
           {inv.status === 'cancelled' && inv.cancel_reason && <div className="hint">{t('Motif')} : {inv.cancel_reason}</div>}
           <button type="button" className="prod-action" onClick={() => downloadPdf(inv)}>📄 {t('Télécharger le PDF')}</button>
+          {inv.number && inv.status !== 'draft' && inv.status !== 'cancelled' && <InvoiceSendPanel invoice={inv} due={inv.kind !== 'credit_note' ? dueOf(inv) : 0} company={settings?.legal_name || currentSpace?.name || ''} buildPdf={() => pdfBytes(inv)} />}
           {inv.kind !== 'credit_note' && (inv.status === 'issued' || inv.status === 'partial') && Number(inv.paid_amount ?? 0) > 0 && <div className="hint">{t('Déjà versé')} : {formatAmount(Number(inv.paid_amount), { code: inv.currency })} · {t('Reste à payer')} : {formatAmount(dueOf(inv), { code: inv.currency })}</div>}
           {(inv.status === 'draft' || inv.status === 'issued' || inv.status === 'partial') && <InvoiceActions invoice={inv} due={inv.kind !== 'credit_note' ? dueOf(inv) : undefined} originalStatus={byId(inv.original_invoice_id)?.status} onDone={() => setTick((x) => x + 1)} />}
           {inv.kind !== 'credit_note' && (inv.status === 'issued' || inv.status === 'paid') && (
