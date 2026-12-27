@@ -57,6 +57,7 @@ async function open(browser, { chosen, spaces, memberships, mobile, plan = false
       const name = url.pathname.split('/').pop();
       let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
       calls.push({ rpc: name, body });
+      if (name === 'stock_loss') { global.RPC = (global.RPC || []).concat([{ name, body }]); if (global.RPCERR) return json({ message: global.RPCERR, code: '22023' }, 400); return json('mv2'); }
       if (name === 'stock_in' || name === 'stock_adjust') { global.RPC = (global.RPC || []).concat([{ name, body }]); if (global.RPCERR) return json({ message: global.RPCERR, code: '22023' }, 400); const it = (global.STOCK || []).find((x) => x.id === body.p_item); if (it && name === 'stock_in') { it.avg_cost = Math.round(((it.qty * it.avg_cost + body.p_qty * body.p_unit_cost) / (it.qty + body.p_qty)) * 10000) / 10000; it.qty += body.p_qty; } if (it && name === 'stock_adjust') it.qty = body.p_new_qty; return json('mv1'); }
       if (name === 'accept_my_invites') return json(0);
       if (name === 'generate_recovery_codes') return json(['AAAAA-11111','BBBBB-22222','CCCCC-33333','DDDDD-44444','EEEEE-55555','FFFFF-66666','GGGGG-77777','HHHHH-88888']);
@@ -78,7 +79,7 @@ async function open(browser, { chosen, spaces, memberships, mobile, plan = false
       const table = url.pathname.split('/').pop();
       const single = (req.headers().accept || '').includes('vnd.pgrst.object');
       if (req.method() === 'GET') {
-        const rows = table === 'employee_leaves' ? (global.LEAVES || []) : table === 'stock_items' ? (global.STOCK || []) : table === 'stock_moves' ? (global.SMOVES || []) : table === 'supplier_invoices' ? (global.SINV || []) : table === 'suppliers' ? (global.SUPPLIERS || []) : table === 'invoices' ? (global.INVOICES || []) : table === 'invoice_settings' ? (global.INVSET || []) : table === 'payroll_rates' ? (global.RATES || []) : table === 'employees' ? (global.EMPL || []) : table === 'salary_advances' ? (global.ADVS || []) : table === 'payrolls' ? (global.PAYR || []) : table === 'spaces' ? spaces : table === 'space_members' ? memberships : table === 'user_plans' ? (global.PLANROW ? [global.PLANROW] : []) : table === 'accounts' ? [{ id: ACC, user_id: OWNER, space_id: chosen, name: 'Caisse', type: 'especes', currency: 'MAD', initial_balance: 1000, created_at: now }, { id: BANK, user_id: OWNER, space_id: chosen, name: 'Banque', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: BANK2, user_id: OWNER, space_id: chosen, name: 'BMCE', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: SAV, user_id: OWNER, space_id: chosen, name: 'Épargne', type: 'epargne', currency: 'MAD', initial_balance: 0, created_at: now }, { id: EUR, user_id: OWNER, space_id: chosen, name: 'Euro', type: 'courant', currency: 'EUR', initial_balance: 0, created_at: now }] : table === 'incomes' ? [{ id: 'q1', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Baguette', amount: 30, quantity: 20, product_id: 'p1', category: 'ventes', date: TODAY, created_at: now }, { id: 'q2', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Croissant', amount: 12, quantity: 3, product_id: 'p2', category: 'ventes', date: TODAY, created_at: now }, { id: 'z1', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 30, category: 'ventes', date: TODAY, created_at: now }, { id: 'z2', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 99, category: 'ventes', date: '2020-01-01', created_at: now }, { id: 'i1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Vente', amount: 100, category: 'ventes', date: TODAY, created_at: now }, { id: 'i2', user_id: OWNER, space_id: chosen, account_id: BANK, label: 'Vente', amount: 50, category: 'ventes', date: TODAY, created_at: now }] : table === 'expenses' ? [{ id: 'e1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Farine', amount: 500, category: 'alimentation', date: TODAY, status: 'done', date_mode: 'exact', protected_until: '2029-12-12', created_at: '2020-01-01T00:00:00Z' }] : table === 'debt_payments' ? (global.PAY || []) : table === 'period_closings' ? (global.CLOSED || []) : table === 'closing_events' ? (global.EVENTS || []) : table === 'cash_closings' ? [...closings, { id: 'c9', user_id: OWNER, space_id: SHOP2, account_id: EUR, date: '2026-12-01', expected: 100, counted: 120, note: '', created_at: now }] : table === 'products' ? (plan ? PRODUCTS : []) : table === 'debts' ? (global.DEBTS2 || DEBTS) : [];
+        const rows = table === 'employee_leaves' ? (global.LEAVES || []) : table === 'incomes' && global.INCOMES ? global.INCOMES : table === 'stock_items' ? (global.STOCK || []) : table === 'stock_moves' ? (global.SMOVES || []) : table === 'supplier_invoices' ? (global.SINV || []) : table === 'suppliers' ? (global.SUPPLIERS || []) : table === 'invoices' ? (global.INVOICES || []) : table === 'invoice_settings' ? (global.INVSET || []) : table === 'payroll_rates' ? (global.RATES || []) : table === 'employees' ? (global.EMPL || []) : table === 'salary_advances' ? (global.ADVS || []) : table === 'payrolls' ? (global.PAYR || []) : table === 'spaces' ? spaces : table === 'space_members' ? memberships : table === 'user_plans' ? (global.PLANROW ? [global.PLANROW] : []) : table === 'accounts' ? [{ id: ACC, user_id: OWNER, space_id: chosen, name: 'Caisse', type: 'especes', currency: 'MAD', initial_balance: 1000, created_at: now }, { id: BANK, user_id: OWNER, space_id: chosen, name: 'Banque', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: BANK2, user_id: OWNER, space_id: chosen, name: 'BMCE', type: 'courant', currency: 'MAD', initial_balance: 0, created_at: now }, { id: SAV, user_id: OWNER, space_id: chosen, name: 'Épargne', type: 'epargne', currency: 'MAD', initial_balance: 0, created_at: now }, { id: EUR, user_id: OWNER, space_id: chosen, name: 'Euro', type: 'courant', currency: 'EUR', initial_balance: 0, created_at: now }] : table === 'incomes' ? [{ id: 'q1', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Baguette', amount: 30, quantity: 20, product_id: 'p1', category: 'ventes', date: TODAY, created_at: now }, { id: 'q2', user_id: OWNER, space_id: SHARED, account_id: ACC, label: 'Croissant', amount: 12, quantity: 3, product_id: 'p2', category: 'ventes', date: TODAY, created_at: now }, { id: 'z1', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 30, category: 'ventes', date: TODAY, created_at: now }, { id: 'z2', user_id: OWNER, space_id: SHOP2, account_id: EUR, label: 'V', amount: 99, category: 'ventes', date: '2020-01-01', created_at: now }, { id: 'i1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Vente', amount: 100, category: 'ventes', date: TODAY, created_at: now }, { id: 'i2', user_id: OWNER, space_id: chosen, account_id: BANK, label: 'Vente', amount: 50, category: 'ventes', date: TODAY, created_at: now }] : table === 'expenses' ? [{ id: 'e1', user_id: OWNER, space_id: chosen, account_id: ACC, label: 'Farine', amount: 500, category: 'alimentation', date: TODAY, status: 'done', date_mode: 'exact', protected_until: '2029-12-12', created_at: '2020-01-01T00:00:00Z' }] : table === 'debt_payments' ? (global.PAY || []) : table === 'period_closings' ? (global.CLOSED || []) : table === 'closing_events' ? (global.EVENTS || []) : table === 'cash_closings' ? [...closings, { id: 'c9', user_id: OWNER, space_id: SHOP2, account_id: EUR, date: '2026-12-01', expected: 100, counted: 120, note: '', created_at: now }] : table === 'products' ? (plan ? PRODUCTS : []) : table === 'debts' ? (global.DEBTS2 || DEBTS) : [];
         return json(single ? rows[0] ?? null : rows);
       }
       let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
@@ -114,7 +115,8 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   global.INVSET = [];
   global.STOCK = [{ id: 'f1', user_id: ME, space_id: SHARED, name: 'Farine', kind: 'raw', unit: 'kg', currency: 'MAD', qty: 5, avg_cost: 6, min_qty: 10, archived: false, created_at: now },
                    { id: 'h1', user_id: ME, space_id: SHARED, name: 'Huile', kind: 'raw', unit: 'litre', currency: 'MAD', qty: 20, avg_cost: 12.5, min_qty: 5, archived: false, created_at: now }];
-  global.SMOVES = [{ id: 'm1', user_id: ME, space_id: SHARED, item_id: 'f1', kind: 'purchase', qty: 5, unit_cost: 6, move_date: TODAY, created_at: now },
+  global.INCOMES = [{ id: 'v1', user_id: ME, space_id: SHARED, account_id: ACC, label: 'Ventes', amount: 1000, category: 'ventes', date: TODAY, created_at: now }];
+  global.SMOVES = [{ id: 'm3', user_id: ME, space_id: SHARED, item_id: 'h1', kind: 'loss', qty: -4, unit_cost: 12.5, reason: 'Casse', move_date: TODAY, created_at: now }, { id: 'm1', user_id: ME, space_id: SHARED, item_id: 'f1', kind: 'purchase', qty: 5, unit_cost: 6, move_date: TODAY, created_at: now },
                    { id: 'm2', user_id: ME, space_id: SHARED, item_id: 'f1', kind: 'loss', qty: -1, unit_cost: 6, reason: 'humidité', move_date: TODAY, created_at: now }];
   const c = await open(browser, { chosen: SHARED, spaces: SP, memberships: [] });
   await c.page.click('.menu-btn');
@@ -170,6 +172,44 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   await c.page.waitForTimeout(400);
   check((await c.page.textContent('[data-stock-error]')).includes('déjà ce nom'), 'doublon de nom signalé');
   global.DUP = false;
+  // pertes : synthèse, alerte, saisie
+  const ls = await c.page.textContent('[data-loss-summary]');
+  check(ls.includes('56') && ls.includes('5,6 %') && ls.includes('1') , 'coût des pertes 56 MAD = 5,6 % des ventes : ' + ls.slice(0, 160));
+  check(await c.page.isVisible('[data-loss-alert]'), 'alerte : pertes au-dessus du seuil de 5 %');
+  await c.page.screenshot({ path: OUT + '/stock-loss.png', fullPage: true });
+  await c.page.click('[data-item=f1] [data-act=loss]');
+  await c.page.fill('#st-q-f1', '2');
+  await c.page.selectOption('#st-r-f1', 'Périmé');
+  await c.page.click('[data-item=f1] [data-panel=loss] button[type=submit]');
+  await c.page.waitForTimeout(500);
+  r = (global.RPC || []).find((x) => x.name === 'stock_loss');
+  check(r && r.body.p_item === 'f1' && r.body.p_qty === 2 && r.body.p_reason === 'Périmé', 'stock_loss appelée ' + JSON.stringify(r && r.body));
+  await c.page.click('[data-item=f1] [data-act=loss]');
+  await c.page.fill('#st-q-f1', '1');
+  await c.page.selectOption('#st-r-f1', 'Autre');
+  await c.page.fill('[data-item=f1] input[aria-label="Précise le motif"]', 'Souris');
+  await c.page.click('[data-item=f1] [data-panel=loss] button[type=submit]');
+  await c.page.waitForTimeout(500);
+  r = (global.RPC || []).filter((x) => x.name === 'stock_loss').pop();
+  check(r && r.body.p_reason === 'Souris', 'motif libre « Autre » transmis ' + JSON.stringify(r && r.body));
+  global.RPCERR = 'reason_required';
+  await c.page.click('[data-item=f1] [data-act=loss]');
+  await c.page.fill('#st-q-f1', '1');
+  await c.page.click('[data-item=f1] [data-panel=loss] button[type=submit]');
+  await c.page.waitForTimeout(400);
+  check((await c.page.textContent('[data-stock-error]')).includes('motif'), 'erreur motif obligatoire traduite');
+  global.RPCERR = null;
+  await c.page.click('[data-item=f1] [data-panel=loss] button:has-text("Annuler")');
+  // seuil d'alerte
+  await c.page.fill('#st-alert', '8,5');
+  await c.page.click('[data-save-alert]');
+  await c.page.waitForTimeout(400);
+  const up = c.calls.find((x) => x.table === 'stock_settings');
+  check(up && up.body.loss_alert_pct === 8.5 && up.body.space_id === SHARED && up.body.user_id === ME, 'seuil enregistré ' + JSON.stringify(up && up.body));
+  await c.page.fill('#st-alert', '150');
+  await c.page.click('[data-save-alert]');
+  await c.page.waitForTimeout(300);
+  check((await c.page.textContent('[data-stock-error]')).includes('entre 0 et 100'), 'seuil > 100 refusé');
   // archivage
   c.page.on('dialog', (d) => d.accept());
   await c.page.click('[data-item=h1] [data-act=archive]');
