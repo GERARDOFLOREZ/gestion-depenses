@@ -8,7 +8,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v)
  * (les devises ne sont jamais additionnées entre elles).
  * include = { expenses, incomes, payrolls, debts, transfers } (booléens)
  */
-export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], invoices = [], supplierInvoices = [], vat = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
+export function buildExportSheets({ include, expenses = [], incomes = [], payrolls = [], invoices = [], supplierInvoices = [], stockItems = [], stockLosses = [], vat = [], employees = [], debts = [], transfers = [], accounts = [], spaceId, getExpenseCategory, getIncomeCategory }) {
   const acc = (id) => accounts.find((a) => a.id === id);
   const accName = (id) => acc(id)?.name ?? '';
   const accCur = (r) => r.credit_currency || acc(r.account_id)?.currency || '';
@@ -66,6 +66,27 @@ export function buildExportSheets({ include, expenses = [], incomes = [], payrol
         { header: t('Total HT'), width: 12 }, { header: t('TVA'), width: 12 }, { header: t('Total TTC'), width: 12 }, { header: t('Devise'), width: 9 }, { header: t('Statut'), width: 14 }, { header: t('Justificatif'), width: 12 },
       ],
       rows: supplierInvoices.map((v) => [v.number ?? '', v.supplier_name ?? '', v.invoice_date, v.due_date, num(v.total_ht), num(v.total_vat), num(v.total_ttc), v.currency, sts[v.status] ?? v.status, v.receipt_path ? t('Oui') : t('Non')]),
+    });
+  }
+  if (include.stock) {
+    const kinds = { raw: t('Matière première'), finished: t('Produit fini'), goods: t('Marchandise revendue') };
+    sheets.push({
+      name: t('Stock'),
+      columns: [
+        { header: t('Article'), width: 26 }, { header: t('Type'), width: 20 }, { header: t('Unité'), width: 10 }, { header: t('Quantité'), width: 12 },
+        { header: t('Coût moyen'), width: 12 }, { header: t('Valeur'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t("Seuil d'alerte"), width: 14 },
+      ],
+      rows: stockItems.map((i) => [i.name, kinds[i.kind] ?? i.kind, i.unit, num(i.qty), num(i.avg_cost), Math.round(Number(i.qty) * Number(i.avg_cost) * 100) / 100, i.currency, num(i.min_qty)]),
+    });
+  }
+  if (include.losses) {
+    sheets.push({
+      name: t('Pertes'),
+      columns: [
+        { header: t('Date'), type: 'date', width: 12 }, { header: t('Article'), width: 26 }, { header: t('Quantité perdue'), width: 14 }, { header: t('Unité'), width: 10 },
+        { header: t('Coût unitaire'), width: 12 }, { header: t('Valeur perdue'), width: 14 }, { header: t('Devise'), width: 9 }, { header: t('Motif'), width: 22 },
+      ],
+      rows: stockLosses.map((m) => [m.move_date, m.item_name ?? '', Math.abs(num(m.qty)), m.unit ?? '', num(m.unit_cost), Math.round(Math.abs(Number(m.qty)) * Number(m.unit_cost) * 100) / 100, m.currency ?? '', m.reason ?? '']),
     });
   }
   if (include.vat) {
