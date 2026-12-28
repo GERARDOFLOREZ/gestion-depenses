@@ -1,0 +1,14 @@
+import { buildExportSheets } from '../../src/utils/excelExport.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('KO', m); } };
+const accounts = [{ id: 'a', name: 'Caisse', currency: 'MAD' }];
+const stockItems = [{ name: 'Farine', kind: 'raw', unit: 'kg', qty: 175, avg_cost: 6, currency: 'MAD', min_qty: 20 }, { name: 'Pain', kind: 'finished', unit: 'pièce', qty: 50, avg_cost: 1.2, currency: 'MAD', min_qty: 0 }];
+const stockLosses = [{ move_date: '2026-12-05', item_name: 'Pain', qty: -5, unit: 'pièce', unit_cost: 1.2, currency: 'MAD', reason: 'Invendu' }];
+let sh = buildExportSheets({ include: { stock: true, losses: true }, stockItems, stockLosses, accounts });
+ok(sh.length === 2, '2 feuilles : ' + sh.length);
+ok(sh[0].name === 'Stock' && sh[0].rows.length === 2, 'feuille Stock');
+ok(JSON.stringify(sh[0].rows[0]) === JSON.stringify(['Farine', 'Matière première', 'kg', 175, 6, 1050, 'MAD', 20]), 'ligne farine : ' + JSON.stringify(sh[0].rows[0]));
+ok(sh[0].rows[1][5] === 60, 'valeur pains 60');
+ok(sh[1].name === 'Pertes' && JSON.stringify(sh[1].rows[0]) === JSON.stringify(['2026-12-05', 'Pain', 5, 'pièce', 1.2, 6, 'MAD', 'Invendu']), 'ligne perte : ' + JSON.stringify(sh[1].rows[0]));
+ok(sh.every((s) => s.rows.every((r) => r.length === s.columns.length)), 'colonnes alignées');
+ok(buildExportSheets({ include: { expenses: true }, expenses: [], accounts, getExpenseCategory: () => ({ label: 'x' }) }).length === 1, 'sans options stock : aucune feuille stock');
+console.log(bad ? bad + ' KO' : 'OK export stock et pertes');
