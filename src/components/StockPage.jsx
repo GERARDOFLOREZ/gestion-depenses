@@ -5,6 +5,8 @@ import { useAccounts } from '../hooks/useAccounts';
 import { formatAmount, formatDate, getTodayISO } from '../utils/formatters';
 import { stockMsg } from '../utils/stockErrors';
 import RecipePanel from './RecipePanel';
+import { useExtras } from '../hooks/useExtras';
+import { maxBatches } from '../utils/recipeCost';
 import { t } from '../i18n';
 
 const KINDS = { raw: 'Matière première', finished: 'Produit fini', goods: 'Marchandise revendue' };
@@ -18,6 +20,7 @@ const REASONS = ['Invendu', 'Périmé', 'Casse', 'Vol', 'Offert', 'Autre'];
 function StockPage() {
   const { spaceId, ownerId } = useSpace();
   const { accounts, getRowCurrency } = useAccounts();
+  const { products } = useExtras();
   const currencies = [...new Set(accounts.map((a) => a.currency))];
   const [items, setItems] = useState([]);
   const [moves, setMoves] = useState([]);
@@ -105,7 +108,9 @@ function StockPage() {
     e.preventDefault();
     setError(''); setNotice('');
     const lossReason = reason.pick === 'Autre' ? reason.other.trim() : reason.pick;
-    const { error: err } = panel.mode === 'loss'
+    const { error: err } = panel.mode === 'produce'
+      ? await supabase.rpc('stock_produce', { p_item: item.id, p_batches: num(v.qty), p_date: v.date })
+      : panel.mode === 'loss'
       ? await supabase.rpc('stock_loss', { p_item: item.id, p_qty: num(v.qty), p_reason: lossReason, p_date: v.date, p_note: v.note.trim() || null })
       : panel.mode === 'in'
       ? await supabase.rpc('stock_in', { p_item: item.id, p_qty: num(v.qty), p_unit_cost: v.cost === '' ? 0 : num(v.cost), p_date: v.date, p_note: v.note.trim() || null })
@@ -171,19 +176,34 @@ function StockPage() {
         return (
           <div key={i.id} className="supplier-card expense-form" data-item={i.id}>
             <strong>{i.name}</strong> <span className="hint">· {t(KINDS[i.kind])}</span>
-            <div data-qty>{qtyText(i.qty)} {i.unit}{isLow && <span data-low> ⚠️ {t('Stock bas')}</span>}</div>
+            <div data-qty>{qtyText(i.qty)} {i.unit}{isLow && Number(i.qty) >= 0 && <span data-low> ⚠️ {t('Stock bas')}</span>}{Number(i.qty) < 0 && <span data-negative> ⚠️ {t('Stock négatif : une entrée ou un inventaire est à saisir')}</span>}</div>
             <div className="hint">{t('Coût moyen')} : {formatAmount(Number(i.avg_cost), cur)} / {i.unit} · {t('Valeur')} : {formatAmount(round2(Number(i.qty) * Number(i.avg_cost)), cur)}</div>
             <div className="prod-actions-row">
               <button type="button" className="prod-action" data-act="in" onClick={() => openPanel(i.id, 'in')}>➕ {t('Entrée')}</button>
- <button type="button" className="prod-action" data-act="loss" onClick={() => openPanel(i.id, 'loss')}>📉 {t('Perte')}</button>
+ {i.kind === 'finished' && recipeLines.some((l) => l.finished_id === i.id) && <button type="button" className="prod-action" data-act="produce" onClick={() => openPanel(i.id, 'produce')}>🏭 {t('Produire')}</button>}
+              <button type="button" className="prod-action" data-act="loss" onClick={() => openPanel(i.id, 'loss')}>📉 {t('Perte')}</button>
               <button type="button" className="prod-action" data-act="count" onClick={() => openPanel(i.id, 'count')}>📋 {t('Inventaire')}</button>
  {i.kind === 'finished' && <button type="button" className="prod-action" data-act="recipe" onClick={() => setRecipeOpen(recipeOpen === i.id ? null : i.id)}>📖 {t('Recette')}</button>}
               <button type="button" className="prod-action" data-act="archive" onClick={() => archive(i)}>🗄 {t('Archiver')}</button>
             </div>
+            {i.kind === 'goods' && (
+              <div data-goods-link>
+                <label htmlFor={`st-lk-${i.id}`} className="hint">{t('Produit vendu lié (la vente fait baisser ce stock)')}</label>
+                <select id={`st-lk-${i.id}`} value={i.product_id ?? ''} onChange={async (e) => { const { error: err } = await supabase.from('stock_items').update({ product_id: e.target.value || null, deduct_mode: 'self' }).eq('id', i.id); if (err) setError(stockMsg(err)); else refresh(); }}>
+                  <option value="">{t('— Aucun —')}</option>
+                  {products.rows.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+            )}
             {panel?.id === i.id && (
               <form className="expense-form" data-panel={panel.mode} onSubmit={(e) => submit(e, i)}>
-                <label htmlFor={`st-q-${i.id}`}>{panel.mode === 'in' ? `${t('Quantité reçue')} (${i.unit})` : panel.mode === 'loss' ? `${t('Quantité perdue')} (${i.unit})` : `${t('Quantité comptée')} (${i.unit})`}</label>
+                <label htmlFor={`st-q-${i.id}`}>{panel.mode === 'in' ? `${t('Quantité reçue')} (${i.unit})` : panel.mode === 'loss' ? `${t('Quantité perdue')} (${i.unit})` : panel.mode === 'produce' ? t('Nombre de lots à produire') : `${t('Quantité comptée')} (${i.unit})`}</label>
                 <input id={`st-q-${i.id}`} inputMode="decimal" value={v.qty} onChange={(e) => setV({ ...v, qty: e.target.value })} />
+                {panel.mode === 'produce' && (<>
+                  <p className="hint" data-max-batches>{t('Lots réalisables avec le stock actuel')} : {maxBatches(recipeLines.filter((l) => l.finished_id === i.id), Object.fromEntries(items.map((x) => [x.id, x])))} · {t('Portions par lot')} : {qtyText(i.portions)}</p>
+                  <label htmlFor={`st-pd-${i.id}`}>{t('Date')}</label>
+                  <input id={`st-pd-${i.id}`} type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} />
+                </>)}
                 {panel.mode === 'loss' && (<>
                   <label htmlFor={`st-r-${i.id}`}>{t('Motif')}</label>
                   <select id={`st-r-${i.id}`} value={reason.pick} onChange={(e) => setReason({ ...reason, pick: e.target.value })}>{REASONS.map((r) => <option key={r} value={r}>{t(r)}</option>)}</select>

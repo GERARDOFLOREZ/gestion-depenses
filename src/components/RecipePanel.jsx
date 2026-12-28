@@ -51,6 +51,12 @@ function RecipePanel({ item, items, lines, spaceId, ownerId, onChanged }) {
     if (err) return fail(err);
     onChanged();
   };
+  const setMode = async (mode) => {
+    setError('');
+    const { error: err } = await supabase.from('stock_items').update({ deduct_mode: mode }).eq('id', item.id);
+    if (err) return fail(err);
+    onChanged();
+  };
   const linkProduct = async (id) => {
     setError('');
     const { error: err } = await supabase.from('stock_items').update({ product_id: id || null }).eq('id', item.id);
@@ -89,6 +95,15 @@ function RecipePanel({ item, items, lines, spaceId, ownerId, onChanged }) {
         <option value="">{t('— Aucun —')}</option>
         {products.rows.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatAmount(Number(p.price), cur)}</option>)}
       </select>
+      {item.product_id && (
+        <div data-deduct-mode>
+          <label htmlFor={`rc-mode-${item.id}`}>{t('Quand tu vends ce produit, le stock qui baisse est…')}</label>
+          <select id={`rc-mode-${item.id}`} value={item.deduct_mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="self">{t('le produit fini (je produis à l\'avance)')}</option>
+            <option value="recipe">{t('les matières de la recette (fait à la commande)')}</option>
+          </select>
+        </div>
+      )}
       {mine.length > 0 && (
         <div className="form-info">
           <div data-rc-batch>{t('Coût du lot')} : {formatAmount(cost.batch, cur)}</div>

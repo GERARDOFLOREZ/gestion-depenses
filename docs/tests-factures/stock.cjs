@@ -57,7 +57,7 @@ async function open(browser, { chosen, spaces, memberships, mobile, plan = false
       const name = url.pathname.split('/').pop();
       let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
       calls.push({ rpc: name, body });
-      if (name === 'stock_loss') { global.RPC = (global.RPC || []).concat([{ name, body }]); if (global.RPCERR) return json({ message: global.RPCERR, code: '22023' }, 400); return json('mv2'); }
+      if (name === 'stock_loss' || name === 'stock_produce') { global.RPC = (global.RPC || []).concat([{ name, body }]); if (global.RPCERR) return json({ message: global.RPCERR, code: '22023' }, 400); return json('mv2'); }
       if (name === 'stock_in' || name === 'stock_adjust') { global.RPC = (global.RPC || []).concat([{ name, body }]); if (global.RPCERR) return json({ message: global.RPCERR, code: '22023' }, 400); const it = (global.STOCK || []).find((x) => x.id === body.p_item); if (it && name === 'stock_in') { it.avg_cost = Math.round(((it.qty * it.avg_cost + body.p_qty * body.p_unit_cost) / (it.qty + body.p_qty)) * 10000) / 10000; it.qty += body.p_qty; } if (it && name === 'stock_adjust') it.qty = body.p_new_qty; return json('mv1'); }
       if (name === 'accept_my_invites') return json(0);
       if (name === 'generate_recovery_codes') return json(['AAAAA-11111','BBBBB-22222','CCCCC-33333','DDDDD-44444','EEEEE-55555','FFFFF-66666','GGGGG-77777','HHHHH-88888']);
@@ -224,6 +224,7 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   global.STOCK = [{ id: 'f1', user_id: ME, space_id: SHARED, name: 'Farine', kind: 'raw', unit: 'kg', currency: 'MAD', qty: 175, avg_cost: 6, min_qty: 0, archived: false, created_at: now },
                   { id: 's1', user_id: ME, space_id: SHARED, name: 'Sucre', kind: 'raw', unit: 'kg', currency: 'MAD', qty: 3, avg_cost: 10, min_qty: 0, archived: false, created_at: now },
                   { id: 'e1', user_id: ME, space_id: SHARED, name: 'Euro-matière', kind: 'raw', unit: 'kg', currency: 'EUR', qty: 3, avg_cost: 1, min_qty: 0, archived: false, created_at: now },
+                  { id: 'g1', user_id: ME, space_id: SHARED, name: 'Bonbon', kind: 'goods', unit: 'pièce', currency: 'MAD', qty: -3, avg_cost: 0.2, min_qty: 0, product_id: null, archived: false, created_at: now },
                   { id: 'pn1', user_id: ME, space_id: SHARED, name: 'Pain', kind: 'finished', unit: 'pièce', currency: 'MAD', qty: 0, avg_cost: 0, min_qty: 0, portions: 10, product_id: null, archived: false, created_at: now }];
   global.RLINES = []; global.SMOVES = []; global.INCOMES = [];
   const c2 = await open(browser, { chosen: SHARED, spaces: SP, memberships: [], plan: true });
@@ -272,6 +273,23 @@ const sp = (id, user_id, name, kind, act = false) => ({ id, user_id, name, kind,
   await c2.page.click('[data-recipe-line=s1] button');
   await c2.page.waitForTimeout(500);
   check(!(await c2.page.isVisible('[data-recipe-line=s1]')), 'ligne retirée');
+  // sortie automatique : mode de sortie, production, stock négatif, marchandise liée
+  check(await c2.page.isVisible('[data-deduct-mode]'), 'produit lié : choix du stock qui baisse à la vente');
+  await c2.page.selectOption('#rc-mode-pn1', 'recipe');
+  await c2.page.waitForTimeout(400);
+  check(!!c2.calls.find((x) => x.table === 'stock_items' && x.method === 'PATCH' && x.body.deduct_mode === 'recipe'), 'mode « matières de la recette » enregistré');
+  await c2.page.click('[data-item=pn1] [data-act=produce]');
+  check((await c2.page.textContent('[data-max-batches]')).includes('87'), 'lots réalisables 87 (175 kg / 2 kg) : ' + (await c2.page.textContent('[data-max-batches]')));
+  await c2.page.fill('#st-q-pn1', '5');
+  await c2.page.click('[data-item=pn1] [data-panel=produce] button[type=submit]');
+  await c2.page.waitForTimeout(500);
+  r = (global.RPC || []).find((x) => x.name === 'stock_produce');
+  check(r && r.body.p_item === 'pn1' && r.body.p_batches === 5, 'stock_produce appelée ' + JSON.stringify(r && r.body));
+  check(await c2.page.isVisible('[data-item=g1] [data-negative]') && !(await c2.page.isVisible('[data-item=g1] [data-low]')), 'stock négatif signalé sur Bonbon');
+  await c2.page.selectOption('#st-lk-g1', 'p2');
+  await c2.page.waitForTimeout(400);
+  check(!!c2.calls.find((x) => x.table === 'stock_items' && x.method === 'PATCH' && x.body.product_id === 'p2' && x.body.deduct_mode === 'self'), 'marchandise liée au produit Croissant (mode self)');
+  await c2.page.screenshot({ path: OUT + '/stock-auto.png', fullPage: true });
   check(c2.errors.length === 0, 'aucune erreur JS (recettes) ' + c2.errors.join('|'));
   await c2.ctx.close();
   // non propriétaire : pas de menu Stock
