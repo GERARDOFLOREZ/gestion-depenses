@@ -10,7 +10,7 @@ import { maxBatches } from '../utils/recipeCost';
 import { t } from '../i18n';
 
 const KINDS = { raw: 'Matière première', finished: 'Produit fini', goods: 'Marchandise revendue' };
-const MOVE = { purchase: 'Entrée', sale: 'Vente', loss: 'Perte', production: 'Production', consume: 'Consommé', adjust: 'Inventaire' };
+const MOVE = { purchase: 'Entrée', sale: 'Vente', loss: 'Perte', production: 'Production', consume: 'Consommé', adjust: 'Inventaire', return: 'Retour en stock' };
 const qtyText = (n) => String(Math.round(Number(n) * 1000) / 1000);
 const round2 = (n) => Math.round(n * 100) / 100;
 const emptyItem = { name: '', kind: 'raw', unit: 'kg', min: '' };
