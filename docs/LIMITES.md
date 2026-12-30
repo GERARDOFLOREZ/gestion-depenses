@@ -63,3 +63,7 @@ Authentification → longueur minimale du mot de passe à 8 ; vérification des 
 - [ ] **Faire relire les traductions** par des personnes natives, surtout l'arabe.
 - [ ] Ajouter le message d'envoi, le texte de la politique de confidentialité sur l'IA et les conditions : faire relire par un juriste ou un comptable avant le lancement public.
 - [ ] Au lancement : passer à true BUSINESS_TEASER_PUBLIC, MFA_ENFORCED, PLAN_LIMITS_ENFORCED, TRIAL_ENABLED (Claude le fait, sur ton « publie »).
+
+## Stock : limites restantes (ajoutées le 30 déc, à construire)
+- Lots et dates de péremption (sortie du plus ancien d'abord, alerte avant péremption).
+- Conversion d'unités (acheter en kg, vendre en g ; carton → pièces).
