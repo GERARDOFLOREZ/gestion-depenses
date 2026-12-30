@@ -11,6 +11,8 @@ Décision de Gérard (19 déc) : on publie les factures seulement quand 1 à 4 s
 6. Envoi WhatsApp / e-mail / autre au choix
 7. Lecture IA de la photo de facture (écran de vérification obligatoire, limite par abonnement, mention dans les conditions)
 
+8. Stock : lots + dates de péremption (K1), conversion d'unités (K2) — détail dans docs/SUIVI-STOCK.md ; à faire juste après la publication des ajouts J1–J3
+
 ## Étape 1 — recette HT + TVA à part
 Décision technique : à l'encaissement, DEUX lignes de revenu sur le compte (le compte reçoit bien le TTC) :
 - catégorie `ventes` = total HT (chiffre d'affaires),

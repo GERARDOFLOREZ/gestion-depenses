@@ -25,3 +25,7 @@ Modèle : `stock_items` (nom, type matière/produit fini/marchandise, unité, qu
 
 ## Fait le 30 déc
 - J1 (v49 + sélecteur produit sur les lignes de facture), J2 (produit + quantité sur revenu à la main), J3 (rappel d'inventaire 30 jours) terminés, testés (invoice-stock.cjs, income-stock.cjs, stock-reminder.cjs), régression complète OK, lint 20.
+
+## Limites restantes du stock (à construire, ajoutées le 30 déc)
+- [ ] K1 Lots et dates de péremption : entrées par lot avec date limite, sortie du plus ancien d'abord (FEFO), alerte avant péremption, perte « Périmé » proposée automatiquement.
+- [ ] K2 Conversion d'unités : acheter en kg et vendre / utiliser en g (ou carton → pièces), avec coût moyen converti.
