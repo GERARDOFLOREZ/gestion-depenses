@@ -12,6 +12,7 @@ import CreditFields from './CreditFields';
 import { useCredit, emptyCredit } from '../hooks/useCredit';
 import { useCurrency } from '../hooks/useCurrency';
 import { useSpace } from '../hooks/useSpace';
+import { useExtras } from '../hooks/useExtras';
 
 const emptyForm = {
   label: '',
@@ -19,6 +20,8 @@ const emptyForm = {
   category: INCOME_CATEGORIES[0].id,
   date: getTodayISO(),
   account_id: '',
+  product_id: '',
+  quantity: '',
 };
 
 function IncomeForm({ editingIncome, onFinishEdit }) {
@@ -28,6 +31,8 @@ function IncomeForm({ editingIncome, onFinishEdit }) {
   const [error, setError] = useState('');
   const { accounts, getAccountCurrency } = useAccounts();
   const { business } = useSpace();
+  const { products: productsTable } = useExtras();
+  const productRows = productsTable.rows ?? [];
   const credit = useCredit();
   const { currencyCode } = useCurrency();
   const [creditForm, setCreditForm] = useState(emptyCredit);
@@ -51,6 +56,8 @@ function IncomeForm({ editingIncome, onFinishEdit }) {
         category: editingIncome.category,
         date: editingIncome.date,
         account_id: editingIncome.account_id || '',
+        product_id: editingIncome.product_id || '',
+        quantity: editingIncome.quantity ? String(editingIncome.quantity) : '',
       });
     } else {
       setForm(emptyForm);
@@ -81,8 +88,14 @@ function IncomeForm({ editingIncome, onFinishEdit }) {
       return;
     }
 
+    const withProduct = business && form.category === 'ventes' && form.product_id;
+    if (withProduct && !(Number(form.quantity) > 0)) {
+      setError(t('Indique la quantité vendue.'));
+      return;
+    }
     const payload = {
       label: form.label.trim(),
+      ...(withProduct ? { product_id: form.product_id, quantity: Number(form.quantity) } : isEditing && editingIncome?.product_id ? { product_id: null, quantity: null } : {}),
       ...fields,
       category: form.category,
       date: form.date,
@@ -169,6 +182,37 @@ function IncomeForm({ editingIncome, onFinishEdit }) {
           ))}
         </select>
       </div>
+
+      {business && form.category === 'ventes' && productRows.length > 0 && (
+        <div className="form-group">
+          <label htmlFor="income-product">{t('Produit vendu (facultatif)')}</label>
+          <select
+            id="income-product"
+            name="product_id"
+            value={form.product_id}
+            onChange={(e) => {
+              const pr = productRows.find((x) => x.id === e.target.value);
+              setForm((prev) => ({ ...prev, product_id: e.target.value, quantity: pr && !prev.quantity ? '1' : prev.quantity, label: pr && !prev.label.trim() ? pr.name : prev.label, amount: pr && !prev.amount && !prev.isRange ? String(Math.round(Number(pr.price) * Number(prev.quantity || 1) * 100) / 100) : prev.amount }));
+            }}
+          >
+            <option value="">{t('— Aucun (pas de mouvement de stock) —')}</option>
+            {productRows.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
+          </select>
+          {form.product_id && (
+            <input
+              type="text"
+              inputMode="decimal"
+              id="income-quantity"
+              name="quantity"
+              aria-label={t('Quantité vendue')}
+              placeholder={t('Quantité vendue')}
+              value={form.quantity}
+              onChange={handleChange}
+            />
+          )}
+          {form.product_id && <p className="hint">{t('Le stock du produit baisse de cette quantité (voir « Stock »).')}</p>}
+        </div>
+      )}
 
       {business && !isEditing && <CreditFields side="sale" idPrefix="inc-credit" value={creditForm} onChange={setCreditForm} />}
       {business && isCreditRow && <p className="hint">🕒 {t("Vente à crédit : elle est encaissée dans « Dettes ». Son montant met à jour la dette.")}</p>}

@@ -10,7 +10,7 @@ import { maxBatches } from '../utils/recipeCost';
 import { t } from '../i18n';
 
 const KINDS = { raw: 'Matière première', finished: 'Produit fini', goods: 'Marchandise revendue' };
-const MOVE = { purchase: 'Entrée', sale: 'Vente', loss: 'Perte', production: 'Production', consume: 'Consommé', adjust: 'Inventaire' };
+const MOVE = { purchase: 'Entrée', sale: 'Vente', loss: 'Perte', production: 'Production', consume: 'Consommé', adjust: 'Inventaire', return: 'Retour en stock' };
 const qtyText = (n) => String(Math.round(Number(n) * 1000) / 1000);
 const round2 = (n) => Math.round(n * 100) / 100;
 const emptyItem = { name: '', kind: 'raw', unit: 'kg', min: '' };
@@ -36,6 +36,7 @@ function StockPage() {
   const [recipeOpen, setRecipeOpen] = useState(null);
   const [lossRows, setLossRows] = useState([]); // pertes du mois
   const [sales, setSales] = useState([]); // ventes du mois
+  const [lastCount, setLastCount] = useState(null); // date du dernier inventaire
   const [alertPct, setAlertPct] = useState(5);
   const [alertInput, setAlertInput] = useState('5');
   const [reason, setReason] = useState({ pick: 'Invendu', other: '' });
@@ -44,13 +45,14 @@ function StockPage() {
   useEffect(() => {
     let off = false;
     (async () => {
-      const [it, mv, ls, sl, cfg, rl] = await Promise.all([
+      const [it, mv, ls, sl, cfg, rl, lc] = await Promise.all([
         supabase.from('stock_items').select('*').eq('space_id', spaceId).order('name'),
         supabase.from('stock_moves').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }).limit(300),
         supabase.from('stock_moves').select('item_id, kind, qty, unit_cost, move_date').eq('space_id', spaceId).eq('kind', 'loss').gte('move_date', monthStart).limit(2000),
         supabase.from('incomes').select('amount, account_id, credit_currency, on_credit').eq('space_id', spaceId).eq('category', 'ventes').gte('date', monthStart).limit(5000),
         supabase.from('stock_settings').select('loss_alert_pct').eq('space_id', spaceId).maybeSingle(),
         supabase.from('recipe_lines').select('*').eq('space_id', spaceId),
+        supabase.from('stock_moves').select('move_date').eq('space_id', spaceId).eq('kind', 'adjust').order('move_date', { ascending: false }).limit(1),
       ]);
       if (off) return;
       setItems(it.data ?? []);
@@ -58,6 +60,7 @@ function StockPage() {
       setLossRows(ls.data ?? []);
       setSales(sl.data ?? []);
       setRecipeLines(rl.data ?? []);
+      setLastCount(lc.data?.[0]?.move_date ?? null);
       const pct = cfg.data ? Number(cfg.data.loss_alert_pct) : 5;
       setAlertPct(pct); setAlertInput(String(pct));
     })();
@@ -65,6 +68,9 @@ function StockPage() {
   }, [spaceId, tick, monthStart]);
 
   const refresh = () => setTick((x) => x + 1);
+  // Rappel d'inventaire : 30 jours sans inventaire (ou depuis la création du premier article si jamais fait).
+  const countRef = lastCount ?? items.map((i) => String(i.created_at ?? '').slice(0, 10)).filter(Boolean).sort()[0];
+  const countDays = countRef ? Math.floor((Date.parse(getTodayISO()) - Date.parse(countRef)) / 86400000) : 0;
   const active = items.filter((i) => !i.archived);
   const low = active.filter((i) => Number(i.min_qty) > 0 && Number(i.qty) <= Number(i.min_qty));
   const valueByCur = {};
@@ -146,6 +152,9 @@ function StockPage() {
         <input id="st-alert" inputMode="decimal" value={alertInput} onChange={(e) => setAlertInput(e.target.value)} />
         <button type="button" className="prod-action" data-save-alert onClick={saveAlert}>{t('Enregistrer le seuil')}</button>
       </div>
+      {items.some((i) => !i.archived) && countDays >= 30 && (
+        <div className="form-info" data-count-reminder>📋 {lastCount ? `${t('Dernier inventaire')} : ${formatDate(lastCount)}. ` : `${t('Aucun inventaire fait depuis la création du stock.')} `}{t('Compte ton stock réel et saisis-le avec « Inventaire » sur chaque article pour corriger les écarts.')}</div>
+      )}
       {low.length > 0 && (
         <div className="form-info" data-stock-low>⚠️ {t('Stock bas')} : {low.map((i) => `${i.name} (${qtyText(i.qty)} ${i.unit})`).join(', ')}</div>
       )}

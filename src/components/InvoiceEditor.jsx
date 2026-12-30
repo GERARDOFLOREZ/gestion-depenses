@@ -15,11 +15,12 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
   const { spaceId, ownerId } = useSpace();
   const { user } = useAuth();
   const { accounts } = useAccounts();
-  const { customers } = useExtras();
+  const { customers, products: productsTable } = useExtras();
+  const products = productsTable.rows ?? [];
   const vatOn = credit ? !!(orig?.vat_enabled ?? invoice?.vat_enabled) : !!settings?.vat_enabled;
   const defRate = String(settings?.vat_default_rate ?? 0);
   const currencies = [...new Set(accounts.map((a) => a.currency))];
-  const newLine = (id, over = {}) => ({ id, desc: '', qty: '1', price: '', vat: defRate, unit: '', disc: '', neg: false, kind: '', ...over });
+  const newLine = (id, over = {}) => ({ id, desc: '', qty: '1', price: '', vat: defRate, unit: '', disc: '', neg: false, kind: '', pid: '', ...over });
 
   const [customerId, setCustomerId] = useState(invoice?.customer_id ?? orig?.customer_id ?? '');
   const [customerName, setCustomerName] = useState(invoice?.customer_name ?? orig?.customer_name ?? '');
@@ -29,7 +30,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
   const [issueDate, setIssueDate] = useState(invoice?.issue_date ?? getTodayISO());
   const [note, setNote] = useState(invoice?.note ?? '');
   const [lines, setLines] = useState(() => ((invoice?.lines?.length || orig?.lines?.length)
-    ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate), unit: l.unit ?? '', disc: l.disc ? String(l.disc) : '', neg: !!l.neg, kind: l.kind ?? '' }))
+    ? (invoice?.lines?.length ? invoice.lines : orig.lines).map((l, i) => ({ id: i + 1, desc: l.desc, qty: String(l.qty), price: String(l.price), vat: String(l.vat ?? defRate), unit: l.unit ?? '', disc: l.disc ? String(l.disc) : '', neg: !!l.neg, kind: l.kind ?? '', pid: l.pid ?? '' }))
     : [newLine(1)]));
   const [discount, setDiscount] = useState(() => { const d = invoice?.discount_pct ?? orig?.discount_pct; return d ? String(d) : ''; });
   const [po, setPo] = useState(invoice?.po_number ?? '');
@@ -88,7 +89,7 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
       if (vatOn && (v < 0 || v > 100)) return setError(t('Le taux de TVA doit être entre 0 et 100 %.'));
       const dsc = num(l.disc);
       if (dsc < 0 || dsc > 100) return setError(t('La remise doit être entre 0 et 100 %.'));
-      clean.push({ desc: l.desc.trim(), qty: num(l.qty), price: num(l.price), vat: vatOn ? v : 0, ...(l.unit.trim() ? { unit: l.unit.trim() } : {}), ...(dsc > 0 ? { disc: dsc } : {}), ...(l.neg ? { neg: true } : {}), ...(l.kind ? { kind: l.kind } : {}) });
+      clean.push({ desc: l.desc.trim(), qty: num(l.qty), price: num(l.price), vat: vatOn ? v : 0, ...(l.unit.trim() ? { unit: l.unit.trim() } : {}), ...(dsc > 0 ? { disc: dsc } : {}), ...(l.neg ? { neg: true } : {}), ...(l.kind ? { kind: l.kind } : {}), ...(l.pid && !l.neg ? { pid: l.pid } : {}) });
     }
     const gd = num(discount);
     if (gd < 0 || gd > 100) return setError(t('La remise doit être entre 0 et 100 %.'));
@@ -170,6 +171,12 @@ function InvoiceEditor({ invoice, settings, original, onClose }) {
       )}
       {lines.map((l, i) => (
         <div key={l.id} className="supplier-card expense-form" data-line={i}>
+          {products.length > 0 && !l.kind && (
+            <select aria-label={t('Produit en stock')} data-pid={i} value={l.pid} onChange={(e) => { const pr = products.find((x) => x.id === e.target.value); setLine(l.id, pr ? { pid: pr.id, desc: l.desc.trim() ? l.desc : pr.name, price: l.price === '' ? String(pr.price) : l.price } : { pid: '' }); }}>
+              <option value="">{t('Produit du stock (facultatif)')}</option>
+              {products.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
+            </select>
+          )}
           <input aria-label={t('Description')} placeholder={t('Description')} value={l.desc} onChange={(e) => setLine(l.id, { desc: e.target.value })} maxLength={200} />
           <input aria-label={t('Quantité')} placeholder={t('Quantité')} inputMode="decimal" value={l.qty} onChange={(e) => setLine(l.id, { qty: e.target.value })} />
           <input aria-label={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} placeholder={vatOn ? t('Prix unitaire HT') : t('Prix unitaire')} inputMode="decimal" value={l.price} onChange={(e) => setLine(l.id, { price: e.target.value })} />
