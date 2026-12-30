@@ -22,3 +22,6 @@ Modèle : `stock_items` (nom, type matière/produit fini/marchandise, unité, qu
 - [x] J1 Factures : à chaque ligne, choix facultatif d'un produit du stock (description et prix repris du produit, modifiables) ; le stock baisse à l'émission de la facture et revient avec un avoir / une annulation ; SQL (colonne product_id dans les lignes + sortie de stock à l'émission) avec essai à blanc
 - [x] J2 Revenus saisis à la main : champ facultatif « Produit et quantité » ; le stock baisse seulement si rempli (déclencheur v48 déjà prêt : il suffit que le formulaire enregistre product_id et quantity)
 - [x] J3 Inventaire (déjà disponible) reste la correction pour tout le reste ; ajouter un rappel « faire un inventaire » (ex. chaque fin de mois) si Gérard le souhaite
+
+## Fait le 30 déc
+- J1 (v49 + sélecteur produit sur les lignes de facture), J2 (produit + quantité sur revenu à la main), J3 (rappel d'inventaire 30 jours) terminés, testés (invoice-stock.cjs, income-stock.cjs, stock-reminder.cjs), régression complète OK, lint 20.
