@@ -27,5 +27,6 @@ Modèle : `stock_items` (nom, type matière/produit fini/marchandise, unité, qu
 - J1 (v49 + sélecteur produit sur les lignes de facture), J2 (produit + quantité sur revenu à la main), J3 (rappel d'inventaire 30 jours) terminés, testés (invoice-stock.cjs, income-stock.cjs, stock-reminder.cjs), régression complète OK, lint 20.
 
 ## Limites restantes du stock (à construire, ajoutées le 30 déc)
-- [ ] K1 Lots et dates de péremption : entrées par lot avec date limite, sortie du plus ancien d'abord (FEFO), alerte avant péremption, perte « Périmé » proposée automatiquement.
+- [x] K1 Lots et dates de péremption : entrées par lot avec date limite, sortie du plus ancien d'abord (FEFO), alerte avant péremption, perte « Périmé » proposée automatiquement.
 - [ ] K2 Conversion d'unités : acheter en kg et vendre / utiliser en g (ou carton → pièces), avec coût moyen converti.
+- 31 déc : K1 construit. SQL v50 (lots, FEFO, date limite sur entrée/production, perte « Périmé » d'un lot, réglage du délai d'alerte) + v51 (une vente annulée rend les quantités à leurs lots d'origine) APPLIQUÉS en base, essais à blanc OK. Écran : case « Suivre par lots », liste des lots, bandeau d'alerte, réglage du délai. Test stock-lots.cjs OK. Reste : régression complète avec K2, aperçu, « publie ».

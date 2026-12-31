@@ -11,6 +11,7 @@ export const STOCK_ERRORS = {
   no_recipe: "Cet article n'a pas de fiche recette.",
   bad_kind: "Seul un produit fini peut être produit avec une fiche recette.",
   bad_currency: 'Les matières de la recette doivent avoir la même devise que le produit.',
+  bad_expiry: 'La date limite ne peut pas être avant la date de réception.',
   insufficient_ingredient: "Il manque une matière première en stock pour cette production.",
 };
 
